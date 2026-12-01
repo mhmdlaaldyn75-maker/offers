@@ -218,6 +218,7 @@ body:not(.adm) .chip[data-go]{cursor:default}
   <div class="brand"><i>%</i> نظام العروض</div>
   <nav class="tabs" role="tablist">
     <button role="tab" aria-selected="true" data-view="promos">Promotions · العروض</button>
+    <button role="tab" aria-selected="false" data-view="gold">جولد</button>
     <button role="tab" aria-selected="false" data-view="kvi">الأصناف المهمة</button>
     <button role="tab" aria-selected="false" data-view="market">مقارنة السوق</button>
     <button role="tab" aria-selected="false" data-view="perf">تحليل الأداء</button>
@@ -344,6 +345,7 @@ body:not(.adm) .chip[data-go]{cursor:default}
     <h2>أنا فين من السوق؟</h2>
     <p class="muted small" style="margin:0 0 10px">المقارنة بتشتغل أوتوماتيك أول ما تضيف الملف الكبير. لو الصنف عليه عرض شغال بنقارن سعر العرض بالسوق، ولو مفيش بنقارن pl1. «أحسن» = أقل من أقل منافس · «أوحش» = أعلى من أعلى منافس · «زي السوق» = غير كده. والسعر المقترح بيتحسب جوه مدى أسعار السوق ومش بينزل عن حد المارجين اللي تختاره.</p>
     <div class="row mkctl">
+      <label>السيستيم <select id="mkSys"><option value="reg">العادي (pl1)</option><option value="gold">جولد (pl3)</option></select></label>
       <label>الأصناف <select id="mkScope"><option value="all">كل الأصناف اللي ليها بيانات سوق</option><option value="list">أصناف قايمة العروض بس</option></select></label>
       <label>سعري = <select id="mkBasis"><option value="auto">تلقائي: سعر العرض لو عليه عرض، وإلا pl1</option><option value="promo">سعر العرض بس</option><option value="pl1">pl1 بس</option></select></label>
       <span class="sep"></span><span class="muted small">قارن مع:</span>
@@ -369,6 +371,30 @@ body:not(.adm) .chip[data-go]{cursor:default}
 </section>
 
 <!-- ============ DATA ============ -->
+<section id="view-gold" class="view">
+  <div class="card pad">
+    <h2>عروض الجولد <span class="muted small">(الأسعار المرجعية من pl3)</span></h2>
+    <p class="muted small" style="margin:0 0 8px">قايمة منفصلة عن العروض العادية. الصق الأكواد (كل SKU في سطر، وممكن تحط سعر الجولد بعد فاصلة). اسم العرض في البورتال: <b>جولد</b>. مقارنة السوق وسعر الأجل مش داخلين هنا، والعروض الشغالة اللي اسمها فيه «جولد» أو «Gold» بتظهر في عمود «عرض الجولد الحالي».</p>
+    <textarea id="gdPaste" placeholder="04-038-298-19&#10;11-373-275-70, 3030.24"></textarea>
+    <div class="row" style="margin-top:8px">
+      <button class="btn primary" id="gdAdd" type="button">إضافة للقائمة</button>
+      <label>Min <input type="number" id="gdMin" min="1" value="1" style="width:70px"></label>
+      <label>Max <input type="number" id="gdMax" min="1" value="10" style="width:70px"></label>
+      <button class="btn" id="gdFillP3" type="button">املا سعر الجولد (pl3)</button>
+      <button class="btn" id="gdFillCur" type="button">املا سعر عرض الجولد الحالي</button>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <button class="btn danger sm" id="gdDelSel" type="button">حذف المحدد</button>
+      <button class="btn sm ghost" id="gdClear" type="button">مسح القايمة</button>
+      <div class="spacer"></div>
+      <button class="btn" id="gdMarket" type="button">مقارنة السوق (جولد)</button>
+      <button class="btn" id="gdExpFull" type="button">تصدير التحليل (Excel)</button>
+      <button class="btn primary" id="gdExp" type="button">⬇ تصدير sheet 1 جولد (جاهز للرفع)</button>
+    </div>
+  </div>
+  <div class="card" style="margin-top:14px"><div class="tablewrap" id="gdWrap"></div></div>
+</section>
+
 <section id="view-perf" class="view">
   <div class="card pad">
     <h2>تحليل الأداء والإجراء المقترح</h2>
@@ -687,6 +713,7 @@ function parseDate(v){
 }
 const fmtDate=d=>d?`${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`:'—';
 
+const isGoldOffer=o=>/جولد|gold/i.test((o&&o.name)||'');
 function ctx(r){
   const S=state.set,x={r};
   const C=D('skuC')?.get(r.sku)||null,G=D('skuG')?.get(r.sku)||null,P=D('pl')?.get(r.sku)||null;
@@ -696,14 +723,15 @@ function ctx(r){
   x.buy=C?.buy??G?.buy??null;
   x.units=C?.units??G?.units??null;
   x.p1=P?.p1??null;x.p3=P?.p3??null;
+  x.seg=r.seg==='gold'?'gold':'reg';x.base=x.seg==='gold'?x.p3:x.p1;
   x.price=r.price>0?r.price:null;
-  x.m1=(x.p1>0&&x.buy!=null)?(x.p1-x.buy)/x.p1:null;
+  x.m1=(x.seg!=='gold'&&x.base>0&&x.buy!=null)?(x.base-x.buy)/x.base:null;
   x.m=(x.price&&x.buy!=null)?(x.price-x.buy)/x.price:null;
   x.piece=(x.price&&x.units)?x.price/x.units:null;
   const cm=D('comp')?.get(r.sku)||{};
   x.maxab=cm.maxab??null;x.ben=cm.ben??null;x.sanad=cm.sanad??null;
   const ct=cartonaFor(C);x.cart=ct;
-  const cands=[['promo price',x.price],['Maxab',x.maxab],['Ben Soliman',x.ben],['Sanad',x.sanad],['pl1',x.p1]].filter(a=>a[1]>0);
+  const cands=[['promo price',x.price],['Maxab',x.maxab],['Ben Soliman',x.ben],['Sanad',x.sanad],[x.seg==='gold'?'pl3':'pl1',x.base]].filter(a=>a[1]>0);
   if(cands.length){const mn=Math.min(...cands.map(a=>a[1]));x.cmp=cands.find(a=>a[1]===mn)[0];}else x.cmp='';
   const comps=[x.maxab,x.ben,x.sanad].filter(v=>v>0);x.minComp=comps.length?Math.min(...comps):null;x.maxComp=comps.length?Math.max(...comps):null;
   x.vsComp=(x.price&&x.minComp)?x.price/x.minComp-1:null;
@@ -711,7 +739,7 @@ function ctx(r){
   x.stC=C?.stock??null;x.stG=G?.stock??null;
   x.stTot=(x.stC==null&&x.stG==null)?null:(x.stC||0)+(x.stG||0);
   x.ordC=D('actC')?.get(r.sku)?.orders??null;x.ordG=D('actG')?.get(r.sku)?.orders??null;
-  const offs=D('offers')?.get(r.sku)||[];x.offer=offs.find(o=>!o.dis)||null;
+  const offs=(D('offers')?.get(r.sku)||[]).filter(o=>(x.seg==='gold')===isGoldOffer(o));x.offer=offs.find(o=>!o.dis)||null;
   x.offerEnd=x.offer?parseDate(x.offer.e):null;
   x.offerLive=!!(x.offer&&(!x.offerEnd||x.offerEnd>new Date()));
   x.w=D('master')?.get(r.sku)??C?.w??null;
@@ -721,10 +749,10 @@ function ctx(r){
   x.target=x.rule?x.rule.tp/100:(S.fallbackTarget/100);
   x.targetKnown=!!x.rule;
   x.minAt=(x.buy!=null&&x.target<1)?x.buy/(1-x.target):null;
-  x.creditP=creditPrice(x.price,S);
+  x.creditP=x.seg==='gold'?null:creditPrice(x.price,S);
   x.mCredit=(x.creditP&&x.buy!=null)?(x.creditP-x.buy)/x.creditP:null;
   x.credit=x.price?x.price/S.creditDiv:null;
-  x.gold=x.price?x.price*S.goldMul:null;
+  x.gold=x.price?(x.seg==='gold'?x.price:x.price*S.goldMul):null;
   x.creditOk=x.credit!=null&&x.p3!=null?(x.credit<=x.p3?'ok':'no'):'';
   const capUp=(basket,pct,p)=>p?Math.ceil(basket*pct/100/p):null;
   x.cashIn=capUp(S.cashBasket,S.lowPct,x.price);x.cashOut=capUp(S.cashBasket,S.highPct,x.price);
@@ -739,7 +767,7 @@ function ctx(r){
     else{
       if(x.m!=null&&x.m<0)f.push(['err','مارجين سالب']);
       else if(x.m!=null&&x.m<x.target-1e-9)f.push(['warn','تحت الهدف '+(x.target*100).toFixed(0)+'%']);
-      if(x.p1&&x.price>=x.p1)f.push(['warn','السعر ≥ pl1']);
+      if(x.base&&x.price>=x.base)f.push(['warn',x.seg==='gold'?'السعر ≥ pl3':'السعر ≥ pl1']);
     }
     if(x.creditP&&x.p3&&x.creditP>x.p3)f.push(['warn','أجل > pl3']);
     if(x.stTot!=null&&x.stTot<=0)f.push(['warn','مفيش استوك']);
@@ -770,7 +798,8 @@ function preAct(x,r){
   const mUp=up&&x.buy!=null?(up-x.buy)/up:null,mDown=down&&x.buy!=null?(down-x.buy)/down:null;
   const wantDown=down!=null&&((/احسن من السوق/.test(pp)&&k!=='better')||(/نافس/.test(pp)&&k==='worse')||k==='worse');
   const wantUp=up!=null&&(below||/اعلى من السوق/.test(pp));
-  const capN=/محدد جدا/.test(capR)?x.cashIn:/^محدد$/.test(capR)?x.cashOut:null;
+  const cI=x.seg==='gold'?x.gIn:x.cashIn,cO=x.seg==='gold'?x.gOut:x.cashOut;
+  const capN=/محدد جدا/.test(capR)?cI:/^محدد$/.test(capR)?cO:null;
   let capSug=capN;if(low)capSug=Math.max(1,Math.min(capSug??Infinity,Math.floor(st/3)));
   const tip=`البرشامه: ${x.cls||'—'} · الفاتورة: ${oi||'—'} · السعة: ${capR||'—'} · التسعير: ${pp||'—'} | الاستوك: ${st==null?'غير محمّل':fmt(st)} | الربحية بعد العرض: ${pc(m)} (الهدف ${pc(t)}) | السوق: ${MK_LABEL[k]}${x.mk.min!=null?` (أرخص منافس ${fmt(x.mk.min)})`:''}`;
   const parts=[];let code='ok';
@@ -1277,14 +1306,15 @@ const saveRules=debounce(()=>{idb.set('rules',state.rules);idb.set('settings',st
    events
    ============================================================ */
 const MK_GROUPS=[['better','أحسن من السوق','--ok'],['same','زي السوق','--info'],['worse','أوحش من السوق','--err'],['nodata','بدون بيانات منافس','--ink3'],['noprice','بدون سعر','--line']];
-const mk={basis:'auto',comps:{maxab:true,ben:true,sanad:true,cart:false},tol:0,sel:'all',scope:'all',noStock:true,strat:'beat',gap:1,floor:'target',page:0};
+const mk={seg:'reg',basis:'auto',comps:{maxab:true,ben:true,sanad:true,cart:false},tol:0,sel:'all',scope:'all',noStock:true,strat:'beat',gap:1,floor:'target',page:0};
 let mkCache=null;
 const kv={items:[],topRank:10,gap:1,minStock:1,stockBasis:'T',floor:0,seg:'sel'};
 const saveKv=debounce(()=>idb.set('kvi',{items:kv.items,topRank:kv.topRank,gap:kv.gap,minStock:kv.minStock,stockBasis:kv.stockBasis,floor:kv.floor,seg:kv.seg}),300);
 const MK_LABEL={better:'أحسن من السوق',same:'زي السوق',worse:'أوحش من السوق',nodata:'بدون بيانات منافس',noprice:'—'};
 function mkEval(x){
-  const my=mk.basis==='promo'?x.price:mk.basis==='pl1'?x.p1:(x.price||x.p1);
-  const src=mk.basis==='promo'?'عرض':mk.basis==='pl1'?'pl1':(x.price?'عرض':'pl1');
+  const bl=x.seg==='gold'?'pl3':'pl1';
+  const my=mk.basis==='promo'?x.price:mk.basis==='pl1'?x.base:(x.price||x.base);
+  const src=mk.basis==='promo'?'عرض':mk.basis==='pl1'?bl:(x.price?'عرض':bl);
   const list=[];
   if(mk.comps.maxab&&x.maxab>0)list.push(['Maxab',x.maxab]);
   if(mk.comps.ben&&x.ben>0)list.push(['Ben Soliman',x.ben]);
@@ -1298,17 +1328,17 @@ function mkEval(x){
   // أحسن: أقل من أقل منافس · أوحش: أعلى من أعلى منافس · زي السوق: غير كده (زي أقل واحد أو المتوسط أو في نص المدى)
   o.k=my<mn*(1-t)?'better':my>mx*(1+t)?'worse':'same';return o;
 }
-function liveOfferPrice(sku){
-  const off=(D('offers')?.get(sku)||[]).find(o=>!o.dis);if(!off)return null;
+function liveOfferPrice(sku,seg){
+  const off=(D('offers')?.get(sku)||[]).filter(o=>(seg==='gold')===isGoldOffer(o)).find(o=>!o.dis);if(!off)return null;
   const e=parseDate(off.e);if(e&&e<=new Date())return null;
   if(off.vt&&!/fixed/i.test(off.vt))return null;
   return off.value>0?off.value:null;
 }
 function mkClassify(r0){
   let r=r0,off=false;
-  if(!(r.price>0)){const p=liveOfferPrice(r.sku);if(p){r={...r,price:p};off=true;}}
+  if(!(r.price>0)){const p=liveOfferPrice(r.sku,r.seg);if(p){r={...r,price:p};off=true;}}
   const x=ctx(r);const o={r:r0,x,...x.mk};
-  if(off)o.src='عرض شغال';else if(r.price>0)o.src='عرض (سعرك)';
+  if(off)o.src=r.seg==='gold'?'عرض جولد شغال':'عرض شغال';else if(r.price>0)o.src='عرض (سعرك)';
   mkSuggest(o);return o;
 }
 function mkSuggest(o){
@@ -1344,16 +1374,18 @@ function donutSvg(parts,total){
   const segs=parts.map(p=>{const len=total?p.n/total*C:0;const e=len>0?`<circle r="${R}" cx="90" cy="90" fill="none" style="stroke:var(${p.c})" stroke-width="26" stroke-dasharray="${len} ${C-len}" stroke-dashoffset="${-off}" transform="rotate(-90 90 90)"/>`:'';off+=len;return e;}).join('');
   return `<svg viewBox="0 0 180 180" width="210" height="210" role="img" aria-label="رسم دائري للمقارنة بالسوق"><circle r="${R}" cx="90" cy="90" fill="none" style="stroke:var(--surface2)" stroke-width="26"/>${segs}<text x="90" y="88" text-anchor="middle" font-size="28" font-weight="700" style="fill:var(--ink)">${total}</text><text x="90" y="108" text-anchor="middle" font-size="11" style="fill:var(--ink2)">صنف متقارن</text></svg>`;
 }
-function mkKey(){return JSON.stringify([mk.basis,mk.comps,mk.tol,mk.scope,mk.noStock,mk.strat,mk.gap,mk.floor,Object.keys(DS).map(i=>DS[i].ts||0),state.rows.map(r=>r.sku+':'+(r.price||'')).join(','),state.set.fallbackTarget,JSON.stringify(state.rules).length]);}
+function mkKey(){return JSON.stringify([mk.seg,gd.rows.map(r=>r.sku+':'+(r.price||'')).join(','),mk.basis,mk.comps,mk.tol,mk.scope,mk.noStock,mk.strat,mk.gap,mk.floor,Object.keys(DS).map(i=>DS[i].ts||0),state.rows.map(r=>r.sku+':'+(r.price||'')).join(','),state.set.fallbackTarget,JSON.stringify(state.rules).length]);}
 function mkUniverse(){
   const key=mkKey();if(mkCache&&mkCache.key===key)return mkCache.all;
   let src=[];
-  if(mk.scope==='list')src=state.rows.slice();
+  const LR=mk.seg==='gold'?gd.rows:state.rows;
+  if(mk.scope==='list')src=LR.slice();
   else{
-    const C=D('skuC'),cp=D('comp'),mine=new Map(state.rows.map(r=>[r.sku,r]));
+    const C=D('skuC'),cp=D('comp'),mine=new Map(LR.map(r=>[r.sku,r]));
     if(C)for(const [sku,c] of C){
       if(mine.has(sku)){src.push(mine.get(sku));continue;}
-      if((cp&&cp.has(sku))||(mk.comps.cart&&cartonaFor(c)))src.push({sku,price:null,minQty:1,maxQty:1});
+      if(mk.seg==='gold'&&!(D('pl')?.get(sku)?.p3>0))continue;
+      if((cp&&cp.has(sku))||(mk.comps.cart&&cartonaFor(c)))src.push({sku,price:null,minQty:1,maxQty:1,seg:mk.seg==='gold'?'gold':undefined});
     }
   }
   let all=src.map(mkClassify);if(mk.noStock)all=all.filter(o=>o.x.stTot>0);mkCache={key,all};return all;
@@ -1363,11 +1395,11 @@ function mkSummaryText(){
   return `المقارنة بالسوق: ${c.better} أحسن · ${c.same} زي السوق · ${c.worse} أوحش (من ${a.length} صنف)`;
 }
 function renderMarket(){
-  $('#mkBasis').value=mk.basis;$('#mkTol').value=mk.tol;$('#mkScope').value=mk.scope;$('#mkNoStock').checked=mk.noStock;$('#mkStrat').value=mk.strat;$('#mkGap').value=mk.gap;$('#mkFloor').value=mk.floor;
+  $('#mkSys').value=mk.seg;$('#mkBasis').value=mk.basis;$('#mkTol').value=mk.tol;$('#mkScope').value=mk.scope;$('#mkNoStock').checked=mk.noStock;$('#mkStrat').value=mk.strat;$('#mkGap').value=mk.gap;$('#mkFloor').value=mk.floor;
   $('#mkGap').disabled=!(mk.strat==='beat'||mk.strat==='undermax');
   $$('[data-mkc]').forEach(c=>c.checked=!!mk.comps[c.dataset.mkc]);
   const empty=m=>{$('#mkChart').innerHTML=`<div class="card empty">${m}</div>`;$('#mkSeg').innerHTML='';$('#mkList').innerHTML='';};
-  if(mk.scope==='list'&&!state.rows.length)return empty('ضيف أصناف في تبويب العروض الأول، أو غيّر «الأصناف» لـ «كل الأصناف اللي ليها بيانات سوق».');
+  if(mk.scope==='list'&&!(mk.seg==='gold'?gd.rows:state.rows).length)return empty('ضيف أصناف في تبويب العروض الأول، أو غيّر «الأصناف» لـ «كل الأصناف اللي ليها بيانات سوق».');
   if(mk.scope==='all'&&!D('skuC'))return empty('حمّل الملف الكبير من «مصادر الداتا» الأول علشان المقارنة تشتغل أوتوماتيك.');
   const all=mkUniverse();
   if(!all.length)return empty('مفيش أصناف (ليها استوك وبيانات منافسين). لو الاستوك مش متحمّل شيل علامة «استبعد…»، أو تأكد إنك حمّلت «Product Price Comparison» (أو فعّل Cartona).');
@@ -1399,7 +1431,7 @@ function mkExport(){
   const aoa=[['SKU','Name','Category Name','SubCategory Name','Brand Name','Class','Group','My Price','Source','Cheapest Competitor','Who','Competitors Avg','Competitors Max','Diff vs Cheapest %','Suggested Price','Change','Margin now %','Margin after suggestion %','Note','Maxab','Ben Soliman','Sanad','Cartona','Stock'],
     ...l.map(o=>[o.r.sku,o.x.name,o.x.C?.cat||'',o.x.C?.sub||'',o.x.C?.brand||'',o.x.cls,g(o.k),o.my,o.src,o.min,o.who,q(o.avg),o.max,p(o.diff),o.sug,o.chg,p(o.mNow),p(o.mSug),o.note,o.x.maxab,o.x.ben,o.x.sanad,o.x.cart?.price??null,o.x.stTot])];
   const ws=XLSX.utils.aoa_to_sheet(aoa);ws['!cols']=[{wch:16},{wch:44},{wch:20},{wch:20},{wch:18},{wch:8},{wch:16},...Array(7).fill({wch:13}),{wch:14},{wch:10},{wch:12},{wch:14},{wch:34},...Array(5).fill({wch:12})];
-  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Market');saveWB(wb,`Market_Comparison_${stamp()}.xlsx`);
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Market');saveWB(wb,`Market_${mk.seg==='gold'?'Gold_':''}Comparison_${stamp()}.xlsx`);
   toast(`اتصدّر ${l.length} صنف`);
 }
 document.addEventListener('click',e=>{
@@ -1413,6 +1445,7 @@ document.addEventListener('click',e=>{
 document.addEventListener('change',e=>{
   if(e.target.id==='mkBasis'){mk.basis=e.target.value;}
   else if(e.target.id==='mkScope'){mk.scope=e.target.value;}
+  else if(e.target.id==='mkSys'){mk.seg=e.target.value;mkCache=null;}
   else if(e.target.id==='mkNoStock'){mk.noStock=e.target.checked;}
   else if(e.target.id==='mkStrat'){mk.strat=e.target.value;}
   else if(e.target.id==='mkFloor'){mk.floor=e.target.value;}
@@ -1661,6 +1694,7 @@ function showView(v){
   $$('nav.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.view===v));
   if(v==='market')renderMarket();
   if(v==='perf')renderPerf();
+  if(v==='gold')renderGold();
   if(v==='kvi')renderKvi();
 }
 document.addEventListener('click',e=>{
@@ -2110,6 +2144,77 @@ document.addEventListener('change',e=>{
   const m={pfDays:'days',pfLow:'low',pfWeak:'weak',pfTop:'top'}[t.id];
   if(m){pf[m]=Math.max(0,+t.value||0);if(m==='days')pf.days=Math.max(1,pf.days);pf.page=0;pfSave();renderPerf();}
 });
+
+
+/* ============================================================
+   تابة الجولد: قايمة عروض منفصلة، السعر المرجعي pl3
+   ============================================================ */
+const gd={rows:[],nextId:1};
+function gdAdd(items){
+  let added=0,dup=0,bad=[];
+  for(const it of items){
+    const sku=resolveSku(it.sku);if(!sku){bad.push(it.sku);continue;}
+    const ex=gd.rows.find(r=>r.sku===sku);
+    if(ex){dup++;if(it.price>0)ex.price=r2(it.price);continue;}
+    gd.rows.push({id:gd.nextId++,sku,seg:'gold',price:it.price>0?r2(it.price):null,minQty:+$('#gdMin').value||1,maxQty:+$('#gdMax').value||10});added++;
+  }
+  mkCache=null;renderGold();
+  toast(`اتضاف ${added}`+(dup?` · مكرر ${dup}`:'')+(bad.length?` · مش كود صالح ${bad.length}`:''),!added&&!dup);
+}
+const gdSelRows=()=>{const s=gd.rows.filter(r=>r.sel);return s.length?s:gd.rows;};
+function renderGold(){
+  const w=$('#gdWrap');if(!w)return;
+  if(!gd.rows.length){w.innerHTML='<div class="empty"><h3>قايمة الجولد فاضية</h3><p class="muted small">الصق أكواد الأصناف من فوق. السعر المرجعي لكل صنف هو pl3 من تقرير PL.</p></div>';return;}
+  const P=v=>v==null?'—':pct(v);
+  const rows=gd.rows.map((r,i)=>({r,x:ctx(r),i}));
+  w.innerHTML=`<table class="grid"><thead><tr><th><input type="checkbox" id="gdAll" title="تحديد الكل"></th><th>#</th><th></th><th>SKU Code / الاسم</th><th>Category Name</th><th>Brand Name</th><th>Case Buying Price After Back Margin</th><th>pl3 (مرجع)</th><th>سعر عرض الجولد</th><th title="(سعر الجولد − Case Buying Price After Back Margin) ÷ سعر الجولد">Margin الجولد % (من تكلفة الشراء)</th><th>مقارنة السوق</th><th>الإجراء قبل العرض</th><th>الحالة</th><th>Min</th><th>Max</th><th>مجموع الاستوك</th><th>أرخص منافس</th><th>عرض الجولد الحالي</th><th>انتهاء العرض</th></tr></thead><tbody>${rows.map(({r,x,i})=>{
+    const a=x.act,fl=x.flags.slice(0,2).map(f=>`<span class="badge ${f[0]}">${esc(f[1])}</span>`).join('');
+    return `<tr data-id="${r.id}"><td><input type="checkbox" class="gdSel" ${r.sel?'checked':''}></td><td class="num idx">${i+1}</td><td><button class="btn sm ghost gdDel" type="button" title="حذف">✕</button></td><td><div class="mono sk">${esc(r.sku)}</div><div class="nm2 ${x.found?'':'c-mute'}">${esc(x.name)||'—'}</div></td><td>${esc(x.C?.cat)||'—'}</td><td>${esc(x.C?.brand)||'—'}</td><td class="num">${fmt(x.buy)}</td><td class="num">${fmt(x.p3)}</td><td><input type="number" step="any" class="gdPrice ltr" value="${r.price??''}" style="width:96px"></td><td><input type="number" step="0.01" class="gdMargin ltr" value="${x.m!=null?(x.m*100).toFixed(2):''}" style="width:78px"> %</td><td class="${x.mk.k==='better'?'c-ok':x.mk.k==='worse'?'c-err':x.mk.k==='same'?'c-info':'c-mute'}" title="${x.mk.min?`سعرك (${x.mk.src}) ${fmt(x.mk.my)} · أقل منافس ${fmt(x.mk.min)} (${esc(x.mk.who)})`:''}">${MK_LABEL[x.mk.k]}</td><td class="actcell ${a?a.cls:'c-mute'}" ${a?`title="${esc(a.tip)}"`:''}>${a?esc(a.text):'اكتب سعر الجولد'}</td><td>${fl}</td><td><input type="number" min="1" class="gdMinQ ltr" value="${r.minQty??''}" style="width:64px"></td><td><input type="number" min="1" class="gdMaxQ ltr" value="${r.maxQty??''}" style="width:64px"></td><td class="num">${fmt(x.stTot)}</td><td class="num">${fmt(x.mk.min)}</td><td class="num ${x.offerLive?'c-warn':''}">${x.offer?fmt(x.offer.value):'—'}</td><td class="num">${x.offer?fmtDate(x.offerEnd):'—'}</td></tr>`;}).join('')}</tbody></table>`;
+}
+function gdRowOf(el){const tr=el.closest('tr[data-id]');return tr?gd.rows.find(r=>r.id===+tr.dataset.id):null;}
+$('#gdAdd').onclick=()=>{const items=parsePaste($('#gdPaste').value);if(!items.length)return toast('مفيش أكواد صالحة في المربع',true);gdAdd(items);$('#gdPaste').value='';};
+$('#gdWrap').addEventListener('change',e=>{
+  const t=e.target,r=gdRowOf(t);
+  if(t.id==='gdAll'){gd.rows.forEach(x=>x.sel=t.checked);renderGold();return;}
+  if(!r)return;
+  if(t.classList.contains('gdSel')){r.sel=t.checked;return;}
+  if(t.classList.contains('gdPrice')){const v=num(t.value);r.price=v>0?r2(v):null;}
+  else if(t.classList.contains('gdMargin')){const m=num(t.value),b=ctx(r).buy;if(m!=null&&b!=null&&m<100)r.price=r2(b/(1-m/100));else if(t.value==='')r.price=null;}
+  else if(t.classList.contains('gdMinQ'))r.minQty=num(t.value);
+  else if(t.classList.contains('gdMaxQ'))r.maxQty=num(t.value);
+  mkCache=null;renderGold();
+});
+$('#gdWrap').addEventListener('click',e=>{const b=e.target.closest('.gdDel');if(!b)return;const r=gdRowOf(b);if(!r)return;gd.rows=gd.rows.filter(x=>x!==r);mkCache=null;renderGold();});
+$('#gdDelSel').onclick=()=>{const n=gd.rows.filter(r=>r.sel).length;if(!n)return toast('علّم على أصناف الأول',true);gd.rows=gd.rows.filter(r=>!r.sel);mkCache=null;renderGold();toast(`اتحذف ${n}`);};
+$('#gdClear').onclick=async()=>{if(!gd.rows.length)return;if(await ask('مسح قايمة الجولد','هتتمسح كل الأصناف من قايمة الجولد. متأكد؟','امسح')){gd.rows=[];mkCache=null;renderGold();}};
+$('#gdFillP3').onclick=()=>{const rs=gdSelRows();let n=0;for(const r of rs){const p=D('pl')?.get(r.sku)?.p3;if(p>0){r.price=r2(p);n++;}}mkCache=null;gd.rows.forEach(r=>r.sel=false);renderGold();toast(`اتملا سعر pl3 لـ ${n} صنف`);};
+$('#gdFillCur').onclick=()=>{const rs=gdSelRows();let n=0;for(const r of rs){const x=ctx({...r,price:null});if(x.offerLive&&x.offer.value>0){r.price=r2(x.offer.value);n++;}}mkCache=null;gd.rows.forEach(r=>r.sel=false);renderGold();toast(n?`اتملا سعر العرض الحالي لـ ${n} صنف`:'مفيش أصناف عليها عرض جولد شغال',!n);};
+$('#gdMarket').onclick=()=>{mk.seg='gold';mk.scope='all';mk.page=0;mk.sel='all';mkCache=null;showView('market');};
+async function gdExport(){
+  const rows=gdSelRows();if(!rows.length)return toast('القايمة فاضية',true);
+  const xs=rows.map(r=>({r,x:ctx(r)}));
+  const ready=xs.filter(o=>o.x.price&&o.r.minQty>0&&o.r.maxQty>0&&o.r.minQty<=o.r.maxQty);
+  if(!ready.length)return toast('مفيش ولا منتج جاهز: كل منتج محتاج سعر + Min/Max صحيحين (Min ≤ Max)',true);
+  const blocked=xs.length-ready.length,negs=ready.filter(o=>o.x.m!=null&&o.x.m<0),unders=ready.filter(o=>o.x.m!=null&&o.x.m>=0&&o.x.m<o.x.target-1e-9);
+  if(blocked||negs.length||unders.length){
+    const ok=await ask('راجع قبل التصدير',`<ul style="margin:0;padding-inline-start:20px">${blocked?`<li>هيتشال من الملف (مفيش سعر أو Cap غلط): <b>${blocked}</b></li>`:''}${negs.length?`<li>مارجين سالب: <b>${negs.length}</b></li>`:''}${unders.length?`<li>تحت مارجين الهدف: <b>${unders.length}</b></li>`:''}</ul><p style="margin:10px 0 0">تكمّل التصدير؟</p>`,'كمّل');
+    if(!ok)return;
+  }
+  const aoa=[SHEET1_HEAD,...ready.map(o=>[o.r.sku,r2(o.x.price),o.r.minQty,o.r.maxQty,null,null,null,null,null,null])];
+  const ws=XLSX.utils.aoa_to_sheet(aoa);ws['!cols']=SHEET1_HEAD.map(h=>({wch:Math.max(14,h.length+2)}));
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'sheet 1');
+  await saveWB(wb,`Offer_Gold_${stamp()}.xlsx`);
+  toast(`اتصدّر ${ready.length} منتج (جولد)${gd.rows.some(r=>r.sel)?' — المحدد بس':' — القايمة كلها'}`);
+}
+$('#gdExp').onclick=gdExport;
+$('#gdExpFull').onclick=()=>{
+  const rows=gdSelRows();if(!rows.length)return toast('القايمة فاضية',true);
+  const n=v=>v==null?null:(typeof v==='number'?r2(v*10000)/10000:v);
+  const head=['Category Name','SKU Code','Name','Brand Name','Case Buying Price After Back Margin','pl3','Gold promo price','Gold Margin (from Back Margin cost)','Market','Source','Cheapest Competitor','Maxab','Ben Soliman','Sanad','Cartona','Classification','Stock (total)','Min Cap','Max Cap','Current Gold Offer','Current Offer End','Pre-Offer Action','Action Details'];
+  const data=rows.map(r=>{const x=ctx(r),a=x.act;return [x.C?.cat||'',r.sku,x.name,x.C?.brand||'',n(x.buy),n(x.p3),n(x.price),n(x.m),MK_LABEL[x.mk.k],x.mk.src,n(x.mk.min),n(x.maxab),n(x.ben),n(x.sanad),n(x.cart?.price),x.cls,n(x.stTot),r.minQty,r.maxQty,x.offer?x.offer.value:null,x.offer?fmtDate(x.offerEnd):'',a?a.text:'',a?a.tip:''];});
+  const ws=XLSX.utils.aoa_to_sheet([head,...data]);ws['!cols']=head.map((h,i)=>({wch:i===2?40:Math.max(11,h.length+2)}));
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Gold');saveWB(wb,`Gold_Promotions_${stamp()}.xlsx`);toast('اتصدّر ملف تحليل الجولد');
+};
 
 /* ============================================================
    boot
