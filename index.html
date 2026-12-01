@@ -647,8 +647,22 @@ const DEFAULT_RULES=[
   ['Low Profit Average NMV Per Ton','اختياري','عادي','ارجع للبرشامه',6],
   ['To be Delisted','متجيش جنبه','متجيش جنبه','متجيش جنبه',10]
 ].map(r=>({cat:r[0],oi:r[1],cap:r[2],pp:r[3],tp:r[4]}));
-const DEFAULT_SET={creditUp:1.25,defMin:1,defMax:10,defMinC:1,defMaxC:10,fallbackTarget:6,creditDiv:0.9875,goldMul:0.995,cashBasket:2500,creditBasket:5000,goldBasket:20000,lowPct:20,highPct:40};
-const SET_LABELS={creditUp:'زيادة سعر برموشن الأجل عن الكاش %',defMin:'Min Qty كاش الافتراضي',defMax:'Max Qty كاش الافتراضي',defMinC:'Min Qty أجل الافتراضي',defMaxC:'Max Qty أجل الافتراضي',fallbackTarget:'مارجين هدف احتياطي % (للتصنيفات غير الموجودة مثل NEW)',creditDiv:'معامل سعر الأجل (÷)',goldMul:'معامل سعر الجولد (×)',cashBasket:'سلة Cash (ج)',creditBasket:'سلة Credit (ج)',goldBasket:'سلة Gold (ج)',lowPct:'نسبة in %',highPct:'نسبة out %'};
+const DEFAULT_SET={creditMode:'t2',creditUp:1.25,defMin:1,defMax:10,defMinC:1,defMaxC:10,fallbackTarget:6,creditDiv:0.9875,goldMul:0.995,cashBasket:2500,creditBasket:5000,goldBasket:20000,lowPct:20,highPct:40};
+const SET_LABELS={creditUp:'زيادة الأجل الثابتة % (لو اخترت «نسبة ثابتة» بس)',defMin:'Min Qty كاش الافتراضي',defMax:'Max Qty كاش الافتراضي',defMinC:'Min Qty أجل الافتراضي',defMaxC:'Max Qty أجل الافتراضي',fallbackTarget:'مارجين هدف احتياطي % (للتصنيفات غير الموجودة مثل NEW)',creditDiv:'معامل سعر الأجل (÷)',goldMul:'معامل سعر الجولد (×)',cashBasket:'سلة Cash (ج)',creditBasket:'سلة Credit (ج)',goldBasket:'سلة Gold (ج)',lowPct:'نسبة in %',highPct:'نسبة out %'};
+
+/* سعر برموشن الأجل من سعر الكاش (معادلات التمبلت) */
+const CR_T2=[[50,1.03],[100,1.0275],[150,1.025],[200,1.02],[250,1.0175],[300,1.015],[400,1.014],[1000,1.0125],[2000,1.01],[Infinity,1.0075]];
+const CR_T1=[[50,1.03],[100,1.02],[200,1.015],[2000,1.01],[Infinity,1.005]];
+function creditPrice(p,S){
+  if(!(p>0))return null;
+  const mode=S.creditMode||'t2';
+  if(mode==='flat')return r2(p*(1+S.creditUp/100));
+  const T=mode==='t1'?CR_T1:CR_T2,f=T.find(t=>p<t[0])[1],v=p*f;
+  if(mode==='t1')return r2(v);
+  // =MROUND(ROUNDUP(v,1),0.5)
+  const ru=Math.ceil(Math.round(v*10*1e6)/1e6)/10;
+  return r2(Math.floor(ru/0.5+0.5+1e-9)*0.5);
+}
 const state={rules:structuredClone(DEFAULT_RULES),set:{...DEFAULT_SET},rows:[],nextId:1,groups:{promo:true,ref:true,stock:true,offer:true,credit:false,rules:true,cap:false,other:false},filter:'',cf:{},cfSet:{},simple:true};
 let skuIndex=[],bcIndex=new Map();
 
@@ -707,7 +721,7 @@ function ctx(r){
   x.target=x.rule?x.rule.tp/100:(S.fallbackTarget/100);
   x.targetKnown=!!x.rule;
   x.minAt=(x.buy!=null&&x.target<1)?x.buy/(1-x.target):null;
-  x.creditP=x.price?r2(x.price*(1+S.creditUp/100)):null;
+  x.creditP=creditPrice(x.price,S);
   x.mCredit=(x.creditP&&x.buy!=null)?(x.creditP-x.buy)/x.creditP:null;
   x.credit=x.price?x.price/S.creditDiv:null;
   x.gold=x.price?x.price*S.goldMul:null;
@@ -801,7 +815,7 @@ const COLS=[
  {k:'act',l:'الإجراء قبل العرض',g:'promo',key:x=>x.act?.text.replace(/ [\d.,]+/g,''),get:x=>x.act?{t:x.act.text,c:'actcell '+x.act.cls,title:x.act.tip}:{t:'اكتب سعر البرموشن',c:'c-mute'}},
  {k:'mkt',l:'مقارنة السوق',g:'promo',get:x=>({t:MK_LABEL[x.mk.k],c:x.mk.k==='better'?'c-ok':x.mk.k==='worse'?'c-err':x.mk.k==='same'?'c-info':'c-mute',title:x.mk.min?`سعرك (${x.mk.src}) ${fmt(x.mk.my)} · أقل منافس ${fmt(x.mk.min)} (${x.mk.who}) · متوسط ${fmt(x.mk.avg)} · أعلى منافس ${fmt(x.mk.max)}`:'مفيش بيانات منافس'})},
  {k:'mkd',l:'الفرق عن أرخص منافس %',g:'promo',num:1,get:x=>({t:x.mk.diff==null?'—':(x.mk.diff>0?'+':'')+pct(x.mk.diff),c:x.mk.diff==null?'c-mute':x.mk.k==='better'?'c-ok':x.mk.k==='worse'?'c-err':'c-info',title:'سعرك المستخدم: '+(x.mk.src||'—')})},
- {k:'creditP',l:'سعر برموشن الأجل',g:'promo',num:1,get:x=>({t:fmt(x.creditP),title:'سعر العرض كاش + '+state.set.creditUp+'%'})},
+ {k:'creditP',l:'سعر برموشن الأجل',g:'promo',num:1,get:x=>({t:fmt(x.creditP),title:{t2:'سعر الكاش × نسبة حسب الشريحة ثم ROUNDUP لـ 0.1 وMROUND لـ 0.5',t1:'سعر الكاش × نسبة حسب الشريحة',flat:'سعر العرض كاش + '+state.set.creditUp+'%'}[state.set.creditMode||'t2']})},
  {k:'mCredit',l:'Margin الأجل',g:'promo',num:1,get:x=>({t:pct(x.mCredit),c:cls_m(x.mCredit,x.target)})},
  {k:'target',l:'Target %',g:'promo',num:1,get:x=>({t:pct(x.target,0)+(x.targetKnown?'':'*'),c:'c-mute',title:x.targetKnown?'':'تصنيف غير معرّف: استخدمنا المارجين الاحتياطي'})},
  {k:'minAt',l:'أقل سعر عند الهدف',g:'promo',num:1,get:x=>({t:fmt(x.minAt)})},
@@ -1255,7 +1269,7 @@ function renderStatusChips(){
 function renderRules(){
   const h='<tr><th>Category</th><th>Out Of Invoice</th><th>Capacity</th><th>Pricing &amp; Promotions</th><th style="width:100px">Target Prof %</th><th></th></tr>';
   $('#rulesTbl').innerHTML=h+state.rules.map((r,i)=>`<tr data-i="${i}"><td><input type="text" data-f="cat" value="${esc(r.cat)}" class="ltr"></td><td><input type="text" data-f="oi" value="${esc(r.oi)}"></td><td><input type="text" data-f="cap" value="${esc(r.cap)}"></td><td><input type="text" data-f="pp" value="${esc(r.pp)}"></td><td><input type="number" step="0.1" data-f="tp" value="${r.tp}"></td><td><button class="btn ghost sm danger" data-delrule="${i}">✕</button></td></tr>`).join('');
-  $('#setGrid').innerHTML=Object.keys(SET_LABELS).map(k=>`<label>${SET_LABELS[k]}<input type="number" step="any" data-set="${k}" value="${state.set[k]}"></label>`).join('');
+  $('#setGrid').innerHTML=`<label>طريقة حساب سعر الأجل<select data-setsel="creditMode"><option value="t2" ${(state.set.creditMode||'t2')==='t2'?'selected':''}>معادلة الشرائح + تقريب لأقرب 0.5 (MROUND)</option><option value="t1" ${state.set.creditMode==='t1'?'selected':''}>معادلة الشرائح بدون تقريب</option><option value="flat" ${state.set.creditMode==='flat'?'selected':''}>نسبة ثابتة</option></select></label>`+Object.keys(SET_LABELS).map(k=>`<label>${SET_LABELS[k]}<input type="number" step="any" data-set="${k}" value="${state.set[k]}"></label>`).join('');
 }
 const saveRules=debounce(()=>{idb.set('rules',state.rules);idb.set('settings',state.set);},300);
 
@@ -1769,6 +1783,7 @@ $('#rulesTbl').addEventListener('input',e=>{const f=e.target.dataset.f;if(!f)ret
 $('#rulesTbl').addEventListener('change',()=>renderTable());
 $('#btnAddRule').onclick=()=>{state.rules.push({cat:'',oi:'',cap:'',pp:'',tp:5});renderRules();};
 $('#btnResetRules').onclick=async()=>{if(await ask('رجّع الافتراضي','هترجع القواعد لقيم البرشامه الأصلية.','رجّع','لأ')){state.rules=structuredClone(DEFAULT_RULES);saveRules();renderRules();renderTable();}};
+$('#setGrid').addEventListener('change',e=>{const k=e.target.dataset.setsel;if(!k)return;state.set[k]=e.target.value;saveRules();renderTable();});
 $('#setGrid').addEventListener('input',e=>{const k=e.target.dataset.set;if(!k)return;const v=num(e.target.value);if(v!=null&&v>0){state.set[k]=v;saveRules();syncDef();}});
 $('#setGrid').addEventListener('change',()=>renderTable());
 
