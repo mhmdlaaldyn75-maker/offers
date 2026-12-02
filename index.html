@@ -6,11 +6,13 @@
 <title>نظام العروض – Promotions</title>
 <style>
 :root{
-  --bg:#f4f5f7; --surface:#ffffff; --surface2:#f8f9fb; --line:#e2e5ea; --line2:#eef0f3;
-  --ink:#16202e; --ink2:#51607a; --ink3:#8793a8;
-  --brand:#0f766e; --brand-ink:#ffffff; --brand-soft:#e3f4f1;
-  --ok:#15803d; --ok-soft:#e4f5ea; --warn:#b45309; --warn-soft:#fdf1dc; --err:#b91c1c; --err-soft:#fde8e8; --info:#1d4ed8; --info-soft:#e6eefc;
-  --shadow:0 1px 2px rgba(16,24,40,.06),0 1px 3px rgba(16,24,40,.05);
+  color-scheme:dark;
+  --bg:#0f141b; --surface:#171e28; --surface2:#1c2531; --line:#2a3544; --line2:#222c39;
+  --ink:#e8edf4; --ink2:#a4b0c4; --ink3:#6f7d94;
+  --brand:#2dd4bf; --brand-ink:#06201d; --brand-soft:#12312e;
+  --ok:#4ade80; --ok-soft:#133120; --warn:#fbbf24; --warn-soft:#3a2c0d; --err:#f87171; --err-soft:#3d1717; --info:#7aa2ff; --info-soft:#17264a;
+  --gold:#e6b422; --gold-ink:#1a1400; --gold-soft:#3a2f0a; --gold-line:#7a6320;
+  --shadow:none;
   --r:10px;
 }
 @media (prefers-color-scheme:dark){
@@ -71,6 +73,32 @@ h3{font-size:14px;margin:0 0 6px}
 .btn.sm{padding:3px 9px;font-size:12.5px}
 .btn:disabled{opacity:.5;cursor:not-allowed}
 .btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,nav.tabs button:focus-visible{outline:2px solid var(--brand);outline-offset:1px}
+/* ===== Gold theme ===== */
+nav.tabs button[data-view="gold"]{color:var(--gold);font-weight:700}
+nav.tabs button[data-view="gold"][aria-selected="true"]{color:var(--gold);border-bottom-color:var(--gold)}
+#view-gold,#view-market.gold #mkCtl{--brand:var(--gold);--brand-ink:var(--gold-ink);--brand-soft:var(--gold-soft)}
+#view-gold>.card{border-color:var(--gold-line)}
+#view-gold>.card.pad{background:linear-gradient(180deg,var(--gold-soft),var(--surface) 70%)}
+#view-gold h2{color:var(--gold)}
+#view-gold h2::before{content:"✦ "}
+#view-gold .btn.primary{background:linear-gradient(135deg,#f6d365,#d4a017);color:var(--gold-ink);border-color:#d4a017}
+#view-gold table.grid thead th{background:var(--gold-soft);color:var(--gold);border-bottom:1px solid var(--gold-line)}
+#view-gold input:focus-visible,#view-gold select:focus-visible,#view-gold textarea:focus-visible{outline-color:var(--gold)}
+#view-market.gold .card.pad{border-color:var(--gold-line)}
+#view-market.gold table.grid thead th{background:var(--gold-soft);color:var(--gold)}
+#view-market.gold h2::before{content:"✦ ";color:var(--gold)}
+.gdbulk{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin-top:10px}
+.gdbulk .pick{border:1px solid var(--gold-line);border-radius:8px;background:var(--surface);display:flex;flex-direction:column;min-width:0}
+.gdbulk .pick>b{padding:6px 10px;color:var(--gold);font-size:12.5px}
+.gdbulk .pick input[type=text]{margin:0 8px 6px;width:calc(100% - 16px)}
+.gdbulk .opts{max-height:150px;overflow:auto;padding:0 8px 8px}
+.gdbulk .opts label{display:flex;gap:6px;align-items:center;font-size:12.5px;padding:2px 0;cursor:pointer}
+#gdSugg{position:relative}
+#gdSuggBox{position:absolute;inset-inline:0;top:100%;z-index:30;background:var(--surface);border:1px solid var(--gold-line);border-radius:8px;max-height:320px;overflow:auto;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+#gdSuggBox button{display:flex;gap:8px;width:100%;text-align:start;background:none;border:0;border-bottom:1px solid var(--line2);padding:7px 10px;cursor:pointer;color:var(--ink)}
+#gdSuggBox button:hover,#gdSuggBox button.on{background:var(--gold-soft)}
+#gdSuggBox button[disabled]{opacity:.5;cursor:default}
+
 input[type=text],input[type=number],select,textarea{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
 textarea{width:100%;resize:vertical;min-height:84px;direction:ltr;text-align:left;font-family:ui-monospace,Consolas,monospace;font-size:13px}
 
@@ -218,7 +246,7 @@ body:not(.adm) .chip[data-go]{cursor:default}
   <div class="brand"><i>%</i> نظام العروض</div>
   <nav class="tabs" role="tablist">
     <button role="tab" aria-selected="true" data-view="promos">Promotions · العروض</button>
-    <button role="tab" aria-selected="false" data-view="gold">جولد</button>
+    <button role="tab" aria-selected="false" data-view="gold">✦ جولد</button>
     <button role="tab" aria-selected="false" data-view="kvi">الأصناف المهمة</button>
     <button role="tab" aria-selected="false" data-view="market">مقارنة السوق</button>
     <button role="tab" aria-selected="false" data-view="perf">تحليل الأداء</button>
@@ -341,7 +369,7 @@ body:not(.adm) .chip[data-go]{cursor:default}
 
 <!-- ============ MARKET ============ -->
 <section id="view-market" class="view">
-  <div class="card pad">
+  <div id="mkCtl" class="card pad">
     <h2>أنا فين من السوق؟</h2>
     <p class="muted small" style="margin:0 0 10px">المقارنة بتشتغل أوتوماتيك أول ما تضيف الملف الكبير. لو الصنف عليه عرض شغال بنقارن سعر العرض بالسوق، ولو مفيش بنقارن pl1. «أحسن» = أقل من أقل منافس · «أوحش» = أعلى من أعلى منافس · «زي السوق» = غير كده. والسعر المقترح بيتحسب جوه مدى أسعار السوق ومش بينزل عن حد المارجين اللي تختاره.</p>
     <div class="row mkctl">
@@ -375,6 +403,20 @@ body:not(.adm) .chip[data-go]{cursor:default}
   <div class="card pad">
     <h2>عروض الجولد <span class="muted small">(الأسعار المرجعية من pl3)</span></h2>
     <p class="muted small" style="margin:0 0 8px">قايمة منفصلة عن العروض العادية. الصق الأكواد (كل SKU في سطر، وممكن تحط سعر الجولد بعد فاصلة). اسم العرض في البورتال: <b>جولد</b>. مقارنة السوق وسعر الأجل مش داخلين هنا، والعروض الشغالة اللي اسمها فيه «جولد» أو «Gold» بتظهر في عمود «عرض الجولد الحالي».</p>
+    <div id="gdSugg" style="margin-bottom:10px"><input type="text" id="gdSearch" placeholder="🔎 دوّر بالاسم / الكود / الباركود وضيف للجولد…" autocomplete="off" style="width:100%"><div id="gdSuggBox" hidden></div></div>
+    <details id="gdBulkBox" style="margin-bottom:10px"><summary class="btn sm" style="display:inline-block;cursor:pointer">➕ إضافة جماعية (كاتيجري / سب كاتيجري / براند / استوك)</summary>
+      <div class="gdbulk">
+        <div class="pick"><b>Category Name</b><input type="text" placeholder="بحث…" data-gf="cat"><div class="opts" id="gdOptCat"></div></div>
+        <div class="pick"><b>SubCategory Name</b><input type="text" placeholder="بحث…" data-gf="sub"><div class="opts" id="gdOptSub"></div></div>
+        <div class="pick"><b>Brand Name</b><input type="text" placeholder="بحث…" data-gf="brand"><div class="opts" id="gdOptBrand"></div></div>
+        <div class="pick"><b>شروط</b><div class="opts" style="max-height:none">
+          <label><input type="checkbox" id="gdOStock" checked> فيها استوك بس</label>
+          <label><input type="checkbox" id="gdOP3" checked> عندها pl3 بس</label>
+          <label><input type="checkbox" id="gdOActive" checked> Active بس</label>
+          <label><input type="checkbox" id="gdOFill" checked> املا سعر pl3 تلقائي</label></div></div>
+      </div>
+      <div class="row" style="margin-top:8px"><span id="gdBulkCount" class="muted small">—</span><div class="spacer"></div><button class="btn sm ghost" id="gdBulkReset" type="button">إلغاء الاختيار</button><button class="btn primary sm" id="gdBulkAdd" type="button">إضافة للقائمة</button></div>
+    </details>
     <textarea id="gdPaste" placeholder="04-038-298-19&#10;11-373-275-70, 3030.24"></textarea>
     <div class="row" style="margin-top:8px">
       <button class="btn primary" id="gdAdd" type="button">إضافة للقائمة</button>
@@ -392,7 +434,7 @@ body:not(.adm) .chip[data-go]{cursor:default}
       <button class="btn primary" id="gdExp" type="button">⬇ تصدير sheet 1 جولد (جاهز للرفع)</button>
     </div>
   </div>
-  <div class="card" style="margin-top:14px"><div class="tablewrap" id="gdWrap"></div></div>
+  <div class="card" style="margin-top:14px"><div class="row" style="padding:8px 12px"><input type="text" id="gdFilter" placeholder="فلتر القايمة: اسم / كود / باركود" style="min-width:240px"><span class="muted small" id="gdCount"></span></div><div class="tablewrap" id="gdWrap"></div></div>
 </section>
 
 <section id="view-perf" class="view">
@@ -1177,7 +1219,15 @@ const SHEET1_HEAD=['SKU','Fixed Price (Case)','Min Capacity (Case)','Max Capacit
 const stamp=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}`;};
 
 /* حفظ ملفات Excel: عبر قدرة downloads لما الصفحة شغالة أونلاين، وإلا تحميل عادي */
-async function saveWB(wb,name){
+function pctFmt(wb){
+  const isP=h=>typeof h==='string'&&!/back margin/i.test(h)&&/margin|target prof|%/i.test(h);
+  for(const nm of wb.SheetNames){const ws=wb.Sheets[nm];if(!ws||!ws['!ref'])continue;const R=XLSX.utils.decode_range(ws['!ref']);
+    for(let c=R.s.c;c<=R.e.c;c++){const h=ws[XLSX.utils.encode_cell({r:R.s.r,c})];if(!h||!isP(h.v))continue;
+      for(let r=R.s.r+1;r<=R.e.r;r++){const cell=ws[XLSX.utils.encode_cell({r,c})];if(!cell)continue;
+        if(cell.t==='n')cell.z='0.0%';
+        else if(cell.t==='s'&&/^-?\d+(\.\d+)?%$/.test(cell.v)){cell.t='n';cell.v=parseFloat(cell.v)/100;cell.z='0.0%';delete cell.w;}}}}
+}
+async function saveWB(wb,name){pctFmt(wb);
   let dl=null;try{dl=await (window.claude?.use?.('downloads'));}catch(e){}
   if(dl){
     try{const buf=XLSX.write(wb,{bookType:'xlsx',type:'array'});await dl.save({filename:name,data:buf});return;}
@@ -1395,7 +1445,7 @@ function mkSummaryText(){
   return `المقارنة بالسوق: ${c.better} أحسن · ${c.same} زي السوق · ${c.worse} أوحش (من ${a.length} صنف)`;
 }
 function renderMarket(){
-  $('#mkSys').value=mk.seg;$('#mkBasis').value=mk.basis;$('#mkTol').value=mk.tol;$('#mkScope').value=mk.scope;$('#mkNoStock').checked=mk.noStock;$('#mkStrat').value=mk.strat;$('#mkGap').value=mk.gap;$('#mkFloor').value=mk.floor;
+  $('#mkSys').value=mk.seg;$('#view-market').classList.toggle('gold',mk.seg==='gold');$('#mkBasis').value=mk.basis;$('#mkTol').value=mk.tol;$('#mkScope').value=mk.scope;$('#mkNoStock').checked=mk.noStock;$('#mkStrat').value=mk.strat;$('#mkGap').value=mk.gap;$('#mkFloor').value=mk.floor;
   $('#mkGap').disabled=!(mk.strat==='beat'||mk.strat==='undermax');
   $$('[data-mkc]').forEach(c=>c.checked=!!mk.comps[c.dataset.mkc]);
   const empty=m=>{$('#mkChart').innerHTML=`<div class="card empty">${m}</div>`;$('#mkSeg').innerHTML='';$('#mkList').innerHTML='';};
@@ -1427,7 +1477,7 @@ function renderMarket(){
 }
 function mkExport(){
   const l=window._mkList||[];if(!l.length)return toast('مفيش حاجة للتصدير',true);
-  const g=k=>MK_GROUPS.find(g=>g[0]===k)[1],p=v=>v==null?null:Math.round(v*10000)/100,q=v=>v==null?null:Math.round(v*100)/100;
+  const g=k=>MK_GROUPS.find(g=>g[0]===k)[1],p=v=>v==null?null:Math.round(v*10000)/10000,q=v=>v==null?null:Math.round(v*100)/100;
   const aoa=[['SKU','Name','Category Name','SubCategory Name','Brand Name','Class','Group','My Price','Margin now % (at my price)','Source','Cheapest Competitor','Who','Competitors Avg','Competitors Max','Diff vs Cheapest %','Suggested Price','Change','Margin after suggestion %','Note','Maxab','Ben Soliman','Sanad','Cartona','Stock'],
     ...l.map(o=>[o.r.sku,o.x.name,o.x.C?.cat||'',o.x.C?.sub||'',o.x.C?.brand||'',o.x.cls,g(o.k),o.my,p(o.mNow),o.src,o.min,o.who,q(o.avg),o.max,p(o.diff),o.sug,o.chg,p(o.mSug),o.note,o.x.maxab,o.x.ben,o.x.sanad,o.x.cart?.price??null,o.x.stTot])];
   const ws=XLSX.utils.aoa_to_sheet(aoa);ws['!cols']=[{wch:16},{wch:44},{wch:20},{wch:20},{wch:18},{wch:8},{wch:16},...Array(7).fill({wch:13}),{wch:14},{wch:10},{wch:12},{wch:14},{wch:34},...Array(5).fill({wch:12})];
@@ -1445,7 +1495,7 @@ document.addEventListener('click',e=>{
 document.addEventListener('change',e=>{
   if(e.target.id==='mkBasis'){mk.basis=e.target.value;}
   else if(e.target.id==='mkScope'){mk.scope=e.target.value;}
-  else if(e.target.id==='mkSys'){mk.seg=e.target.value;mkCache=null;}
+  else if(e.target.id==='mkSys'){mk.seg=e.target.value;mkCache=null;$('#view-market').classList.toggle('gold',mk.seg==='gold');}
   else if(e.target.id==='mkNoStock'){mk.noStock=e.target.checked;}
   else if(e.target.id==='mkStrat'){mk.strat=e.target.value;}
   else if(e.target.id==='mkFloor'){mk.floor=e.target.value;}
@@ -1532,7 +1582,7 @@ function kvExport(all){
   const R=window._kvR;if(!R)return toast('ارفع الشيت الأول',true);
   const list=all?R.rows:(window._kvShown||[]);if(!list.length)return toast('مفيش حاجة للتصدير',true);
   const stl={sel:'مختار',sub:'بديل',out:'مستبعد',pool:'احتياطي'};
-  const n=v=>v==null?null:Math.round(v*10000)/10000,pc=v=>v==null?null:Math.round(v*10000)/100;
+  const n=v=>v==null?null:Math.round(v*10000)/10000,pc=v=>v==null?null:Math.round(v*10000)/10000;
   const aoa=[['Rank','SKU','Name','Status','Replaces','Suggested Price','Current Price','Price Source','pl1','Live Offer End','Change','Cheapest Competitor','Competitor','Margin before %','Margin after %','Profit/Case before','Profit/Case after','Stock Cairo','Stock Giza','Total Stock','Buy Cost','Notes'],
     ...list.map(o=>[o.it.rank??null,o.it.sku,o.x.name||o.it.name,stl[o.st],o.st==='sub'&&o.repl?o.repl.it.sku:'',n(o.sug),n(o.cur),o.src,n(o.x.p1),o.useOffer?fmtDate(o.x.offerEnd):'',o.sug!=null&&o.cur?r2(o.sug-o.cur):null,n(o.mn),o.who,pc(o.mB),pc(o.mA),n(o.pB),n(o.pA),n(o.x.stC),n(o.x.stG),n(o.x.stTot),n(o.buy),kvNotes(o).map(a=>a[1]).join(' | ')])];
   const ws=XLSX.utils.aoa_to_sheet(aoa);ws['!cols']=[{wch:7},{wch:16},{wch:40},{wch:10},{wch:16},...Array(17).fill({wch:15}),{wch:40}];
@@ -2117,7 +2167,7 @@ function renderPerf(){
 }
 function pfExport(){
   const l=window._pfList||[];if(!l.length)return toast('مفيش حاجة للتصدير',true);
-  const p=v=>v==null?null:Math.round(v*10000)/100,q=v=>v==null?null:Math.round(v*100)/100;
+  const p=v=>v==null?null:Math.round(v*10000)/10000,q=v=>v==null?null:Math.round(v*100)/100;
   const aoa=[['SKU','Name','Category Name','SubCategory Name','Brand Name','Class','Recommended Action','Out of Invoice?','Reason','Invoice Reason','Orders','Cases','Gross Sales','Profit','Margin Pre Promo %','Margin Actual %','Target Margin %','Stock (cases)','Stock Covers (days)','Market','My Price','Cheapest Competitor','Suggested Price','Suggested Max Qty per Order'],
     ...l.map(o=>[o.sku,o.name,o.cat||'',o.sub||'',o.brand||'',o.cls||'',PF_LABEL[o.act],PF_INV[o.invRec],o.reason,o.invWhy,o.orders,q(o.cases),q(o.sales),q(o.profit),p(o.pre),p(o.m??null),p(o.target??null),o.bundle?null:q(o.stock),q(o.cover),o.mk?MK_LABEL[o.mk]:'',o.my??null,o.min??null,o.sugPrice??null,o.sugQty])];
   const ws=XLSX.utils.aoa_to_sheet(aoa);ws['!cols']=[{wch:16},{wch:42},{wch:18},{wch:18},{wch:16},{wch:24},{wch:26},{wch:22},{wch:70},{wch:70},...Array(14).fill({wch:13})];
@@ -2166,7 +2216,9 @@ function renderGold(){
   const w=$('#gdWrap');if(!w)return;
   if(!gd.rows.length){w.innerHTML='<div class="empty"><h3>قايمة الجولد فاضية</h3><p class="muted small">الصق أكواد الأصناف من فوق. السعر المرجعي لكل صنف هو pl3 من تقرير PL.</p></div>';return;}
   const P=v=>v==null?'—':pct(v);
-  const rows=gd.rows.map((r,i)=>({r,x:ctx(r),i}));
+  const fq=norm($('#gdFilter').value||''),ft=fq.split(' ').filter(Boolean);
+  const rows=gd.rows.map((r,i)=>({r,x:ctx(r),i})).filter(o=>!ft.length||ft.every(t=>norm(o.r.sku+' '+o.x.name+' '+(o.x.C?.brand||'')+' '+(o.x.C?.cat||'')+' '+((o.x.C?.bcs&&[...o.x.C.bcs].join(' '))||'')).includes(t)));
+  $('#gdCount').textContent=ft.length?`معروض ${rows.length} من ${gd.rows.length}`:`${gd.rows.length} صنف`;
   w.innerHTML=`<table class="grid"><thead><tr><th><input type="checkbox" id="gdAll" title="تحديد الكل"></th><th>#</th><th></th><th>SKU Code / الاسم</th><th>Category Name</th><th>Brand Name</th><th>Case Buying Price After Back Margin</th><th>pl3 (مرجع)</th><th>سعر عرض الجولد</th><th title="(سعر الجولد − Case Buying Price After Back Margin) ÷ سعر الجولد">Margin الجولد % (من تكلفة الشراء)</th><th>مقارنة السوق</th><th>الإجراء قبل العرض</th><th>الحالة</th><th>Min</th><th>Max</th><th>مجموع الاستوك</th><th>أرخص منافس</th><th>عرض الجولد الحالي</th><th>انتهاء العرض</th></tr></thead><tbody>${rows.map(({r,x,i})=>{
     const a=x.act,fl=x.flags.slice(0,2).map(f=>`<span class="badge ${f[0]}">${esc(f[1])}</span>`).join('');
     return `<tr data-id="${r.id}"><td><input type="checkbox" class="gdSel" ${r.sel?'checked':''}></td><td class="num idx">${i+1}</td><td><button class="btn sm ghost gdDel" type="button" title="حذف">✕</button></td><td><div class="mono sk">${esc(r.sku)}</div><div class="nm2 ${x.found?'':'c-mute'}">${esc(x.name)||'—'}</div></td><td>${esc(x.C?.cat)||'—'}</td><td>${esc(x.C?.brand)||'—'}</td><td class="num">${fmt(x.buy)}</td><td class="num">${fmt(x.p3)}</td><td><input type="number" step="any" class="gdPrice ltr" value="${r.price??''}" style="width:96px"></td><td><input type="number" step="0.01" class="gdMargin ltr" value="${x.m!=null?(x.m*100).toFixed(2):''}" style="width:78px"> %</td><td class="${x.mk.k==='better'?'c-ok':x.mk.k==='worse'?'c-err':x.mk.k==='same'?'c-info':'c-mute'}" title="${x.mk.min?`سعرك (${x.mk.src}) ${fmt(x.mk.my)} · أقل منافس ${fmt(x.mk.min)} (${esc(x.mk.who)})`:''}">${MK_LABEL[x.mk.k]}</td><td class="actcell ${a?a.cls:'c-mute'}" ${a?`title="${esc(a.tip)}"`:''}>${a?esc(a.text):'اكتب سعر الجولد'}</td><td>${fl}</td><td><input type="number" min="1" class="gdMinQ ltr" value="${r.minQty??''}" style="width:64px"></td><td><input type="number" min="1" class="gdMaxQ ltr" value="${r.maxQty??''}" style="width:64px"></td><td class="num">${fmt(x.stTot)}</td><td class="num">${fmt(x.mk.min)}</td><td class="num ${x.offerLive?'c-warn':''}">${x.offer?fmt(x.offer.value):'—'}</td><td class="num">${x.offer?fmtDate(x.offerEnd):'—'}</td></tr>`;}).join('')}</tbody></table>`;
@@ -2210,10 +2262,82 @@ $('#gdExp').onclick=gdExport;
 $('#gdExpFull').onclick=()=>{
   const rows=gdSelRows();if(!rows.length)return toast('القايمة فاضية',true);
   const n=v=>v==null?null:(typeof v==='number'?r2(v*10000)/10000:v);
-  const head=['Category Name','SKU Code','Name','Brand Name','Case Buying Price After Back Margin','pl3','Gold promo price','Gold Margin (from Back Margin cost)','Market','Source','Cheapest Competitor','Maxab','Ben Soliman','Sanad','Cartona','Classification','Stock (total)','Min Cap','Max Cap','Current Gold Offer','Current Offer End','Pre-Offer Action','Action Details'];
+  const head=['Category Name','SKU Code','Name','Brand Name','Case Buying Price After Back Margin','pl3','Gold promo price','Gold Margin % (from cost)','Market','Source','Cheapest Competitor','Maxab','Ben Soliman','Sanad','Cartona','Classification','Stock (total)','Min Cap','Max Cap','Current Gold Offer','Current Offer End','Pre-Offer Action','Action Details'];
   const data=rows.map(r=>{const x=ctx(r),a=x.act;return [x.C?.cat||'',r.sku,x.name,x.C?.brand||'',n(x.buy),n(x.p3),n(x.price),n(x.m),MK_LABEL[x.mk.k],x.mk.src,n(x.mk.min),n(x.maxab),n(x.ben),n(x.sanad),n(x.cart?.price),x.cls,n(x.stTot),r.minQty,r.maxQty,x.offer?x.offer.value:null,x.offer?fmtDate(x.offerEnd):'',a?a.text:'',a?a.tip:''];});
   const ws=XLSX.utils.aoa_to_sheet([head,...data]);ws['!cols']=head.map((h,i)=>({wch:i===2?40:Math.max(11,h.length+2)}));
   const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Gold');saveWB(wb,`Gold_Promotions_${stamp()}.xlsx`);toast('اتصدّر ملف تحليل الجولد');
+};
+
+
+/* ---- بحث وإضافة للجولد ---- */
+let gdHits=[],gdPick=new Set();
+function gdDrawSugg(){
+  const box=$('#gdSuggBox');if(!gdHits.length){box.hidden=true;return;}
+  const has=new Set(gd.rows.map(r=>r.sku));
+  box.innerHTML=gdHits.map(s=>{const p3=D('pl')?.get(s.sku)?.p3,h=has.has(s.sku),on=gdPick.has(s.sku);
+    return `<button type="button" data-sku="${esc(s.sku)}" class="${on?'on':''}" ${h?'disabled':''}><span>${h?'✓':on?'☑':'☐'}</span><span style="flex:1;min-width:0"><b>${esc(s.n)}</b> <span class="muted small mono">${esc(s.sku)}</span></span><span class="small ${p3>0?'':'c-mute'}">${p3>0?'pl3 '+fmt(p3):'مفيش pl3'}</span></button>`;}).join('')
+   +`<div class="row" style="padding:6px 10px;position:sticky;bottom:0;background:var(--surface)"><button class="btn primary sm" id="gdAddPicked" type="button" ${gdPick.size?'':'disabled'}>إضافة المحدد (${gdPick.size})</button><button class="btn sm ghost" id="gdSuggClose" type="button">إغلاق</button></div>`;
+  box.hidden=false;
+}
+function gdSearch(){
+  const raw=$('#gdSearch').value.trim(),q=norm(raw);
+  if(q.length<2||!skuIndex.length){gdHits=[];gdDrawSugg();return;}
+  const toks=q.split(' ').filter(Boolean),hits=[];
+  const bc=bcIndex.get(raw);if(bc){const o=skuIndex.find(s=>s.sku===bc);if(o)hits.push(o);}
+  for(const s of skuIndex){if(hits.length>=40)break;if(!hits.includes(s)&&toks.every(t=>s.h.includes(t)))hits.push(s);}
+  gdHits=hits;gdDrawSugg();
+}
+$('#gdSearch').oninput=debounce(gdSearch,120);
+$('#gdSearch').onkeydown=e=>{if(e.key==='Escape'){gdHits=[];gdDrawSugg();}else if(e.key==='Enter'){e.preventDefault();if(gdPick.size)gdCommit();else{const f=gdHits.find(h=>!gd.rows.some(r=>r.sku===h.sku));if(f){gdPick.add(f.sku);gdCommit();}}}};
+function gdCommit(){if(!gdPick.size)return;gdAdd([...gdPick].map(sku=>({sku})));gdPick.clear();gdHits=[];gdDrawSugg();$('#gdSearch').value='';}
+$('#gdSuggBox').addEventListener('click',e=>{
+  if(e.target.closest('#gdAddPicked')){gdCommit();return;}
+  if(e.target.closest('#gdSuggClose')){gdHits=[];gdDrawSugg();return;}
+  const b=e.target.closest('button[data-sku]');if(!b||b.disabled)return;const k=b.dataset.sku;gdPick.has(k)?gdPick.delete(k):gdPick.add(k);gdDrawSugg();
+});
+document.addEventListener('click',e=>{if(e.target.isConnected&&!e.target.closest('#gdSugg')){const b=$('#gdSuggBox');if(b)b.hidden=true;}});
+$('#gdFilter').oninput=debounce(renderGold,150);
+
+/* ---- إضافة جماعية ---- */
+const gdSel={cat:new Set(),sub:new Set(),brand:new Set()};
+function gdPool(except){
+  const C=D('skuC');if(!C)return [];const out=[];
+  for(const [sku,c] of C){
+    if(except!=='cat'&&gdSel.cat.size&&!gdSel.cat.has(c.cat))continue;
+    if(except!=='sub'&&gdSel.sub.size&&!gdSel.sub.has(c.sub))continue;
+    if(except!=='brand'&&gdSel.brand.size&&!gdSel.brand.has(c.brand))continue;
+    out.push([sku,c]);}
+  return out;
+}
+function gdEligible(sku,c){
+  if($('#gdOStock').checked&&!(((c.stock||0)+(D('skuG')?.get(sku)?.stock||0))>0))return false;
+  if($('#gdOP3').checked&&!(D('pl')?.get(sku)?.p3>0))return false;
+  if($('#gdOActive').checked&&c.st&&c.st!=='Active')return false;
+  return true;
+}
+function gdBulkDraw(){
+  for(const [k,id,f] of [['cat','gdOptCat',c=>c.cat],['sub','gdOptSub',c=>c.sub],['brand','gdOptBrand',c=>c.brand]]){
+    const cnt=new Map();for(const [sku,c] of gdPool(k)){const v=f(c);if(!v||!gdEligible(sku,c))continue;cnt.set(v,(cnt.get(v)||0)+1);}
+    for(const v of gdSel[k])if(!cnt.has(v))cnt.set(v,0);
+    const q=norm($(`[data-gf="${k}"]`).value||'');
+    $('#'+id).innerHTML=[...cnt].sort((a,b)=>b[1]-a[1]||String(a[0]).localeCompare(String(b[0]),'ar')).filter(([v])=>!q||norm(v).includes(q)).slice(0,400).map(([v,n])=>`<label><input type="checkbox" data-gk="${k}" value="${esc(v)}" ${gdSel[k].has(v)?'checked':''}><span style="flex:1;min-width:0">${esc(v)}</span><span class="muted small">${n}</span></label>`).join('')||'<span class="muted small">—</span>';
+  }
+  const n=gdBulkList().length;$('#gdBulkCount').textContent=(gdSel.cat.size||gdSel.sub.size||gdSel.brand.size)?`هيتضاف ${n} صنف جديد`:'اختار كاتيجري أو براند';
+}
+function gdBulkList(){
+  if(!(gdSel.cat.size||gdSel.sub.size||gdSel.brand.size))return [];
+  const has=new Set(gd.rows.map(r=>r.sku));
+  return gdPool().filter(([sku,c])=>!has.has(sku)&&gdEligible(sku,c)).map(([sku])=>sku);
+}
+$('#gdBulkBox').addEventListener('toggle',()=>{if($('#gdBulkBox').open)gdBulkDraw();});
+$('#gdBulkBox').addEventListener('change',e=>{const t=e.target;if(t.dataset.gk){t.checked?gdSel[t.dataset.gk].add(t.value):gdSel[t.dataset.gk].delete(t.value);}gdBulkDraw();});
+$('#gdBulkBox').addEventListener('input',e=>{if(e.target.dataset.gf)gdBulkDraw();});
+$('#gdBulkReset').onclick=()=>{for(const k in gdSel)gdSel[k].clear();$$('#gdBulkBox [data-gf]').forEach(i=>i.value='');gdBulkDraw();};
+$('#gdBulkAdd').onclick=async()=>{
+  const l=gdBulkList();if(!l.length)return toast('مفيش أصناف جديدة بالشروط دي',true);
+  if(l.length>1500&&!(await ask('إضافة كبيرة',`هتضاف ${l.length} صنف. متأكد؟`,'أضف')))return;
+  const fill=$('#gdOFill').checked;
+  gdAdd(l.map(sku=>({sku,price:fill?D('pl')?.get(sku)?.p3:null})));gdBulkDraw();
 };
 
 /* ============================================================
