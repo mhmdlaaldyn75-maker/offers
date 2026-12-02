@@ -267,6 +267,19 @@ body:not(.adm) .chip[data-go]{cursor:default}
       <div>
         <h2>ضيف الـ SKU Codes</h2>
         <p class="muted small" style="margin:0 0 8px">الصق الأكواد (كل SKU في سطر). لو عاوز تحدد سعر العرض مع الكود، حطه بعد فاصلة أو Tab.</p>
+        <details id="rbBulkBox" style="margin-bottom:10px"><summary class="btn sm" style="display:inline-block;cursor:pointer">➕ إضافة جماعية (كاتيجري / سب كاتيجري / براند / استوك)</summary>
+      <div class="gdbulk">
+        <div class="pick"><b>Category Name</b><input type="text" placeholder="بحث…" data-rf="cat"><div class="opts" id="rbOptCat"></div></div>
+        <div class="pick"><b>SubCategory Name</b><input type="text" placeholder="بحث…" data-rf="sub"><div class="opts" id="rbOptSub"></div></div>
+        <div class="pick"><b>Brand Name</b><input type="text" placeholder="بحث…" data-rf="brand"><div class="opts" id="rbOptBrand"></div></div>
+        <div class="pick"><b>شروط</b><div class="opts" style="max-height:none">
+          <label><input type="checkbox" id="rbOStock" checked> فيها استوك بس</label>
+          <label><input type="checkbox" id="rbOActive" checked> Active بس</label>
+          <label><input type="checkbox" id="rbOP1"> عندها pl1 بس</label>
+          <label><input type="checkbox" id="rbOFill"> املا سعر pl1 تلقائي</label></div></div>
+      </div>
+      <div class="row" style="margin-top:8px"><span id="rbBulkCount" class="muted small">—</span><div class="spacer"></div><button class="btn sm ghost" id="rbBulkReset" type="button">إلغاء الاختيار</button><button class="btn primary sm" id="rbBulkAdd" type="button">إضافة للقائمة</button></div>
+    </details>
         <textarea id="paste" placeholder="04-038-298-19&#10;11-373-275-70, 3030.24"></textarea>
         <div class="row" style="margin-top:8px">
           <button class="btn primary" id="btnAdd">إضافة للقائمة</button>
@@ -2338,6 +2351,49 @@ $('#gdBulkAdd').onclick=async()=>{
   if(l.length>1500&&!(await ask('إضافة كبيرة',`هتضاف ${l.length} صنف. متأكد؟`,'أضف')))return;
   const fill=$('#gdOFill').checked;
   gdAdd(l.map(sku=>({sku,price:fill?D('pl')?.get(sku)?.p3:null})));gdBulkDraw();
+};
+
+
+/* ---- إضافة جماعية في العروض العادية ---- */
+const rbSel={cat:new Set(),sub:new Set(),brand:new Set()};
+function rbPool(except){
+  const C=D('skuC');if(!C)return [];const out=[];
+  for(const [sku,c] of C){
+    if(except!=='cat'&&rbSel.cat.size&&!rbSel.cat.has(c.cat))continue;
+    if(except!=='sub'&&rbSel.sub.size&&!rbSel.sub.has(c.sub))continue;
+    if(except!=='brand'&&rbSel.brand.size&&!rbSel.brand.has(c.brand))continue;
+    out.push([sku,c]);}
+  return out;
+}
+function rbEligible(sku,c){
+  if($('#rbOStock').checked&&!(((c.stock||0)+(D('skuG')?.get(sku)?.stock||0))>0))return false;
+  if($('#rbOP1').checked&&!(D('pl')?.get(sku)?.p1>0))return false;
+  if($('#rbOActive').checked&&c.st&&c.st!=='Active')return false;
+  return true;
+}
+function rbBulkList(){
+  if(!(rbSel.cat.size||rbSel.sub.size||rbSel.brand.size))return [];
+  const has=new Set(state.rows.map(r=>r.sku));
+  return rbPool().filter(([sku,c])=>!has.has(sku)&&rbEligible(sku,c)).map(([sku])=>sku);
+}
+function rbBulkDraw(){
+  for(const [k,id,f] of [['cat','rbOptCat',c=>c.cat],['sub','rbOptSub',c=>c.sub],['brand','rbOptBrand',c=>c.brand]]){
+    const cnt=new Map();for(const [sku,c] of rbPool(k)){const v=f(c);if(!v||!rbEligible(sku,c))continue;cnt.set(v,(cnt.get(v)||0)+1);}
+    for(const v of rbSel[k])if(!cnt.has(v))cnt.set(v,0);
+    const q=norm($(`[data-rf="${k}"]`).value||'');
+    $('#'+id).innerHTML=[...cnt].sort((a,b)=>b[1]-a[1]||String(a[0]).localeCompare(String(b[0]),'ar')).filter(([v])=>!q||norm(v).includes(q)).slice(0,400).map(([v,n])=>`<label><input type="checkbox" data-rk="${k}" value="${esc(v)}" ${rbSel[k].has(v)?'checked':''}><span style="flex:1;min-width:0">${esc(v)}</span><span class="muted small">${n}</span></label>`).join('')||'<span class="muted small">—</span>';
+  }
+  $('#rbBulkCount').textContent=(rbSel.cat.size||rbSel.sub.size||rbSel.brand.size)?`هيتضاف ${rbBulkList().length} صنف جديد`:(D('skuC')?'اختار كاتيجري أو براند':'حمّل تقرير الـ SKU الأول');
+}
+$('#rbBulkBox').addEventListener('toggle',()=>{if($('#rbBulkBox').open)rbBulkDraw();});
+$('#rbBulkBox').addEventListener('change',e=>{const t=e.target;if(t.dataset.rk){t.checked?rbSel[t.dataset.rk].add(t.value):rbSel[t.dataset.rk].delete(t.value);}rbBulkDraw();});
+$('#rbBulkBox').addEventListener('input',e=>{if(e.target.dataset.rf)rbBulkDraw();});
+$('#rbBulkReset').onclick=()=>{for(const k in rbSel)rbSel[k].clear();$$('#rbBulkBox [data-rf]').forEach(i=>i.value='');rbBulkDraw();};
+$('#rbBulkAdd').onclick=async()=>{
+  const l=rbBulkList();if(!l.length)return toast('مفيش أصناف جديدة بالشروط دي',true);
+  if(l.length>1500&&!(await ask('إضافة كبيرة',`هتضاف ${l.length} صنف. متأكد؟`,'أضف')))return;
+  const fill=$('#rbOFill').checked;
+  addSkus(l.map(sku=>({sku,price:fill?D('pl')?.get(sku)?.p1:null})));rbBulkDraw();
 };
 
 /* ============================================================
