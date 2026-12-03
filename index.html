@@ -268,11 +268,12 @@ body:not(.adm) .chip[data-go]{cursor:default}
       <div>
         <h2>ضيف الـ SKU Codes</h2>
         <p class="muted small" style="margin:0 0 8px">الصق الأكواد (كل SKU في سطر). لو عاوز تحدد سعر العرض مع الكود، حطه بعد فاصلة أو Tab.</p>
-        <details id="rbBulkBox" style="margin-bottom:10px"><summary class="btn sm" style="display:inline-block;cursor:pointer">➕ إضافة جماعية (كاتيجري / سب كاتيجري / براند / استوك)</summary>
+        <details id="rbBulkBox" style="margin-bottom:10px"><summary class="btn sm" style="display:inline-block;cursor:pointer">➕ إضافة جماعية (كاتيجري / سب كاتيجري / براند / Classification / استوك)</summary>
       <div class="gdbulk">
         <div class="pick"><b>Category Name</b><input type="text" placeholder="بحث…" data-rf="cat"><div class="opts" id="rbOptCat"></div></div>
         <div class="pick"><b>SubCategory Name</b><input type="text" placeholder="بحث…" data-rf="sub"><div class="opts" id="rbOptSub"></div></div>
         <div class="pick"><b>Brand Name</b><input type="text" placeholder="بحث…" data-rf="brand"><div class="opts" id="rbOptBrand"></div></div>
+        <div class="pick"><b>Classification</b><input type="text" placeholder="بحث…" data-rf="cls"><div class="opts" id="rbOptCls"></div></div>
         <div class="pick"><b>شروط</b><div class="opts" style="max-height:none">
           <label><input type="checkbox" id="rbOStock" checked> فيها استوك بس</label>
           <label><input type="checkbox" id="rbOActive" checked> Active بس</label>
@@ -418,11 +419,12 @@ body:not(.adm) .chip[data-go]{cursor:default}
     <h2>عروض الجولد <span class="muted small">(الأسعار المرجعية من pl3)</span></h2>
     <p class="muted small" style="margin:0 0 8px">قايمة منفصلة عن العروض العادية. الصق الأكواد (كل SKU في سطر، وممكن تحط سعر الجولد بعد فاصلة). اسم العرض في البورتال: <b>جولد</b>. مقارنة السوق وسعر الأجل مش داخلين هنا، والعروض الشغالة اللي اسمها فيه «جولد» أو «Gold» بتظهر في عمود «عرض الجولد الحالي».</p>
     <div id="gdSugg" style="margin-bottom:10px"><input type="text" id="gdSearch" placeholder="🔎 دوّر بالاسم / الكود / الباركود وضيف للجولد…" autocomplete="off" style="width:100%"><div id="gdSuggBox" hidden></div></div>
-    <details id="gdBulkBox" style="margin-bottom:10px"><summary class="btn sm" style="display:inline-block;cursor:pointer">➕ إضافة جماعية (كاتيجري / سب كاتيجري / براند / استوك)</summary>
+    <details id="gdBulkBox" style="margin-bottom:10px"><summary class="btn sm" style="display:inline-block;cursor:pointer">➕ إضافة جماعية (كاتيجري / سب كاتيجري / براند / Classification / استوك)</summary>
       <div class="gdbulk">
         <div class="pick"><b>Category Name</b><input type="text" placeholder="بحث…" data-gf="cat"><div class="opts" id="gdOptCat"></div></div>
         <div class="pick"><b>SubCategory Name</b><input type="text" placeholder="بحث…" data-gf="sub"><div class="opts" id="gdOptSub"></div></div>
         <div class="pick"><b>Brand Name</b><input type="text" placeholder="بحث…" data-gf="brand"><div class="opts" id="gdOptBrand"></div></div>
+        <div class="pick"><b>Classification</b><input type="text" placeholder="بحث…" data-gf="cls"><div class="opts" id="gdOptCls"></div></div>
         <div class="pick"><b>شروط</b><div class="opts" style="max-height:none">
           <label><input type="checkbox" id="gdOStock" checked> فيها استوك بس</label>
           <label><input type="checkbox" id="gdOP3" checked> عندها pl3 بس</label>
@@ -2323,13 +2325,14 @@ document.addEventListener('click',e=>{if(e.target.isConnected&&!e.target.closest
 $('#gdFilter').oninput=debounce(renderGold,150);
 
 /* ---- إضافة جماعية ---- */
-const gdSel={cat:new Set(),sub:new Set(),brand:new Set()};
+const gdSel={cat:new Set(),sub:new Set(),brand:new Set(),cls:new Set()};
 function gdPool(except){
   const C=D('skuC');if(!C)return [];const out=[];
   for(const [sku,c] of C){
     if(except!=='cat'&&gdSel.cat.size&&!gdSel.cat.has(c.cat))continue;
     if(except!=='sub'&&gdSel.sub.size&&!gdSel.sub.has(c.sub))continue;
     if(except!=='brand'&&gdSel.brand.size&&!gdSel.brand.has(c.brand))continue;
+    if(except!=='cls'&&gdSel.cls.size&&!gdSel.cls.has(c.cls))continue;
     out.push([sku,c]);}
   return out;
 }
@@ -2340,16 +2343,16 @@ function gdEligible(sku,c){
   return true;
 }
 function gdBulkDraw(){
-  for(const [k,id,f] of [['cat','gdOptCat',c=>c.cat],['sub','gdOptSub',c=>c.sub],['brand','gdOptBrand',c=>c.brand]]){
+  for(const [k,id,f] of [['cat','gdOptCat',c=>c.cat],['sub','gdOptSub',c=>c.sub],['brand','gdOptBrand',c=>c.brand],['cls','gdOptCls',c=>c.cls]]){
     const cnt=new Map();for(const [sku,c] of gdPool(k)){const v=f(c);if(!v||!gdEligible(sku,c))continue;cnt.set(v,(cnt.get(v)||0)+1);}
     for(const v of gdSel[k])if(!cnt.has(v))cnt.set(v,0);
     const q=norm($(`[data-gf="${k}"]`).value||'');
     $('#'+id).innerHTML=[...cnt].sort((a,b)=>b[1]-a[1]||String(a[0]).localeCompare(String(b[0]),'ar')).filter(([v])=>!q||norm(v).includes(q)).slice(0,400).map(([v,n])=>`<label><input type="checkbox" data-gk="${k}" value="${esc(v)}" ${gdSel[k].has(v)?'checked':''}><span style="flex:1;min-width:0">${esc(v)}</span><span class="muted small">${n}</span></label>`).join('')||'<span class="muted small">—</span>';
   }
-  const n=gdBulkList().length;$('#gdBulkCount').textContent=(gdSel.cat.size||gdSel.sub.size||gdSel.brand.size)?`هيتضاف ${n} صنف جديد`:'اختار كاتيجري أو براند';
+  const n=gdBulkList().length;$('#gdBulkCount').textContent=(gdSel.cat.size||gdSel.sub.size||gdSel.brand.size||gdSel.cls.size)?`هيتضاف ${n} صنف جديد`:'اختار كاتيجري أو براند أو Classification';
 }
 function gdBulkList(){
-  if(!(gdSel.cat.size||gdSel.sub.size||gdSel.brand.size))return [];
+  if(!(gdSel.cat.size||gdSel.sub.size||gdSel.brand.size||gdSel.cls.size))return [];
   const has=new Set(gd.rows.map(r=>r.sku));
   return gdPool().filter(([sku,c])=>!has.has(sku)&&gdEligible(sku,c)).map(([sku])=>sku);
 }
@@ -2366,13 +2369,14 @@ $('#gdBulkAdd').onclick=async()=>{
 
 
 /* ---- إضافة جماعية في العروض العادية ---- */
-const rbSel={cat:new Set(),sub:new Set(),brand:new Set()};
+const rbSel={cat:new Set(),sub:new Set(),brand:new Set(),cls:new Set()};
 function rbPool(except){
   const C=D('skuC');if(!C)return [];const out=[];
   for(const [sku,c] of C){
     if(except!=='cat'&&rbSel.cat.size&&!rbSel.cat.has(c.cat))continue;
     if(except!=='sub'&&rbSel.sub.size&&!rbSel.sub.has(c.sub))continue;
     if(except!=='brand'&&rbSel.brand.size&&!rbSel.brand.has(c.brand))continue;
+    if(except!=='cls'&&rbSel.cls.size&&!rbSel.cls.has(c.cls))continue;
     out.push([sku,c]);}
   return out;
 }
@@ -2383,18 +2387,18 @@ function rbEligible(sku,c){
   return true;
 }
 function rbBulkList(){
-  if(!(rbSel.cat.size||rbSel.sub.size||rbSel.brand.size))return [];
+  if(!(rbSel.cat.size||rbSel.sub.size||rbSel.brand.size||rbSel.cls.size))return [];
   const has=new Set(state.rows.map(r=>r.sku));
   return rbPool().filter(([sku,c])=>!has.has(sku)&&rbEligible(sku,c)).map(([sku])=>sku);
 }
 function rbBulkDraw(){
-  for(const [k,id,f] of [['cat','rbOptCat',c=>c.cat],['sub','rbOptSub',c=>c.sub],['brand','rbOptBrand',c=>c.brand]]){
+  for(const [k,id,f] of [['cat','rbOptCat',c=>c.cat],['sub','rbOptSub',c=>c.sub],['brand','rbOptBrand',c=>c.brand],['cls','rbOptCls',c=>c.cls]]){
     const cnt=new Map();for(const [sku,c] of rbPool(k)){const v=f(c);if(!v||!rbEligible(sku,c))continue;cnt.set(v,(cnt.get(v)||0)+1);}
     for(const v of rbSel[k])if(!cnt.has(v))cnt.set(v,0);
     const q=norm($(`[data-rf="${k}"]`).value||'');
     $('#'+id).innerHTML=[...cnt].sort((a,b)=>b[1]-a[1]||String(a[0]).localeCompare(String(b[0]),'ar')).filter(([v])=>!q||norm(v).includes(q)).slice(0,400).map(([v,n])=>`<label><input type="checkbox" data-rk="${k}" value="${esc(v)}" ${rbSel[k].has(v)?'checked':''}><span style="flex:1;min-width:0">${esc(v)}</span><span class="muted small">${n}</span></label>`).join('')||'<span class="muted small">—</span>';
   }
-  $('#rbBulkCount').textContent=(rbSel.cat.size||rbSel.sub.size||rbSel.brand.size)?`هيتضاف ${rbBulkList().length} صنف جديد`:(D('skuC')?'اختار كاتيجري أو براند':'حمّل تقرير الـ SKU الأول');
+  $('#rbBulkCount').textContent=(rbSel.cat.size||rbSel.sub.size||rbSel.brand.size||rbSel.cls.size)?`هيتضاف ${rbBulkList().length} صنف جديد`:(D('skuC')?'اختار كاتيجري أو براند أو Classification':'حمّل تقرير الـ SKU الأول');
 }
 $('#rbBulkBox').addEventListener('toggle',()=>{if($('#rbBulkBox').open)rbBulkDraw();});
 $('#rbBulkBox').addEventListener('change',e=>{const t=e.target;if(t.dataset.rk){t.checked?rbSel[t.dataset.rk].add(t.value):rbSel[t.dataset.rk].delete(t.value);}rbBulkDraw();});
