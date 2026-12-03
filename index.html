@@ -133,6 +133,7 @@ textarea{width:100%;resize:vertical;min-height:84px;direction:ltr;text-align:lef
 .grpchips label{display:inline-flex;gap:5px;align-items:center;font-size:12.5px;padding:2px 10px;border:1px solid var(--line);border-radius:99px;cursor:pointer;background:var(--surface2)}
 .grpchips input{margin:0}
 
+#tableWrap,#gdWrap{max-height:calc(100vh - 90px);min-height:min(80vh,900px)}
 .tablewrap{direction:ltr;overflow:auto;max-height:calc(100vh - 250px);border-radius:0 0 var(--r) var(--r)}
 table.grid{border-collapse:separate;border-spacing:0;width:max-content;min-width:100%;font-size:13px}
 table.grid th{position:sticky;top:0;z-index:5;background:var(--surface2);border-bottom:1px solid var(--line);padding:6px 10px;text-align:start;font-weight:600;white-space:nowrap;vertical-align:bottom}
@@ -299,7 +300,7 @@ body:not(.adm) .chip[data-go]{cursor:default}
 
   <div class="tiles" id="tiles"></div>
 
-  <div class="card">
+  <div class="card tcard">
     <div class="toolbar">
       <label>كاش: Min <input type="number" id="defMin" min="1" value="1"></label>
       <label>Max <input type="number" id="defMax" min="1" value="10"></label>
@@ -448,7 +449,7 @@ body:not(.adm) .chip[data-go]{cursor:default}
       <button class="btn primary" id="gdExp" type="button">⬇ تصدير sheet 1 جولد (جاهز للرفع)</button>
     </div>
   </div>
-  <div class="card" style="margin-top:14px"><div class="row" style="padding:8px 12px"><input type="text" id="gdFilter" placeholder="فلتر القايمة: اسم / كود / باركود" style="min-width:240px"><span class="muted small" id="gdCount"></span></div><div class="tablewrap" id="gdWrap"></div></div>
+  <div class="card tcard" style="margin-top:14px"><div class="row" style="padding:8px 12px"><input type="text" id="gdFilter" placeholder="فلتر القايمة: اسم / كود / باركود" style="min-width:240px"><span class="muted small" id="gdCount"></span></div><div class="tablewrap" id="gdWrap"></div></div>
 </section>
 
 <section id="view-perf" class="view">
