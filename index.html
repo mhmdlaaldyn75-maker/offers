@@ -454,7 +454,7 @@ body:not(.adm) .chip[data-go]{cursor:default}
       <button class="btn primary" id="gdExp" type="button">⬇ تصدير sheet 1 جولد (جاهز للرفع)</button>
     </div>
   </div>
-  <div class="card tcard" style="margin-top:14px"><div class="row" style="padding:8px 12px"><input type="text" id="gdFilter" placeholder="فلتر القايمة: اسم / كود / باركود" style="min-width:240px"><button class="btn sm ghost" id="gdClearTF" type="button">مسح فلاتر الأعمدة</button><span class="muted small" id="gdCount"></span></div><div class="tablewrap" id="gdWrap"></div></div>
+  <div class="card tcard" style="margin-top:14px"><div class="row" style="padding:8px 12px"><input type="text" id="gdFilter" placeholder="فلتر القايمة: اسم / كود / باركود" style="min-width:240px"><button class="btn sm ghost" id="gdClearTF" type="button">مسح كل الفلاتر</button><span class="muted small" id="gdCount"></span></div><div class="tablewrap" id="gdWrap"></div></div>
 </section>
 
 <section id="view-perf" class="view">
@@ -2256,7 +2256,7 @@ function renderGold(){
   const fq=norm($('#gdFilter').value||''),ft=fq.split(' ').filter(Boolean);
   const all=gd.rows.map((r,i)=>({r,x:ctx(r),i}));window._gdAll=all;
   const rows=all.filter(o=>(!ft.length||ft.every(t=>norm(o.r.sku+' '+o.x.name+' '+(o.x.C?.brand||'')+' '+(o.x.C?.cat||'')+' '+((o.x.C?.bcs&&[...o.x.C.bcs].join(' '))||'')).includes(t)))&&tfPass('gold',o));
-  const fa=ft.length||tfActive('gold');$('#gdCount').textContent=fa?`معروض ${rows.length} من ${gd.rows.length}`:`${gd.rows.length} صنف`;
+  window._gdVis=new Set(rows.map(o=>o.r.id));const fa=ft.length||tfActive('gold');$('#gdCount').textContent=fa?`معروض ${rows.length} من ${gd.rows.length}`:`${gd.rows.length} صنف`;
   w.innerHTML=tfInject('gold',`<table class="grid"><thead><tr><th><input type="checkbox" id="gdAll" title="تحديد الكل"></th><th>#</th><th></th><th>SKU Code / الاسم</th><th>Category Name</th><th>Brand Name</th><th>Case Buying Price After Back Margin</th><th>pl3 (مرجع)</th><th>سعر عرض الجولد</th><th>Margin الجولد % (من تكلفة الشراء)</th><th>سعر أرخص منافس</th><th>سعر أعلى منافس</th><th>مقارنة السوق</th><th>الإجراء قبل العرض</th><th>الحالة</th><th>Min</th><th>Max</th><th>مجموع الاستوك</th><th>عرض الجولد الحالي</th><th>انتهاء العرض</th></tr></thead><tbody>${rows.map(({r,x,i})=>{
     const a=x.act,fl=x.flags.slice(0,2).map(f=>`<span class="badge ${f[0]}">${esc(f[1])}</span>`).join('');
     return `<tr data-id="${r.id}"><td><input type="checkbox" class="gdSel" ${r.sel?'checked':''}></td><td class="num idx">${i+1}</td><td><button class="btn sm ghost gdDel" type="button" title="حذف">✕</button></td><td><div class="mono sk">${esc(r.sku)}</div><div class="nm2 ${x.found?'':'c-mute'}">${esc(x.name)||'—'}</div></td><td>${esc(x.C?.cat)||'—'}</td><td>${esc(x.C?.brand)||'—'}</td><td class="num">${fmt(x.buy)}</td><td class="num">${fmt(x.p3)}</td><td><input type="number" step="any" class="gdPrice ltr" value="${r.price??''}" style="width:96px"></td><td><input type="number" step="0.01" class="gdMargin ltr" value="${x.m!=null?(x.m*100).toFixed(2):''}" style="width:78px"> %</td><td class="num">${fmt(x.minComp)}</td><td class="num">${fmt(x.maxComp)}</td><td class="${x.mk.k==='better'?'c-ok':x.mk.k==='worse'?'c-err':x.mk.k==='same'?'c-info':'c-mute'}" title="${x.mk.min?`سعرك (${x.mk.src}) ${fmt(x.mk.my)} · أقل منافس ${fmt(x.mk.min)} (${esc(x.mk.who)})`:''}">${MK_LABEL[x.mk.k]}</td><td class="actcell ${a?a.cls:'c-mute'}" ${a?`title="${esc(a.tip)}"`:''}>${a?esc(a.text):'اكتب سعر الجولد'}</td><td>${fl}</td><td><input type="number" min="1" class="gdMinQ ltr" value="${r.minQty??''}" style="width:64px"></td><td><input type="number" min="1" class="gdMaxQ ltr" value="${r.maxQty??''}" style="width:64px"></td><td class="num">${fmt(x.stTot)}</td><td class="num ${x.offerLive?'c-warn':''}">${x.offer?fmt(x.offer.value):'—'}</td><td class="num">${x.offer?fmtDate(x.offerEnd):'—'}</td></tr>`;}).join('')}</tbody></table>`);
@@ -2265,7 +2265,7 @@ function gdRowOf(el){const tr=el.closest('tr[data-id]');return tr?gd.rows.find(r
 $('#gdAdd').onclick=()=>{const items=parsePaste($('#gdPaste').value);if(!items.length)return toast('مفيش أكواد صالحة في المربع',true);gdAdd(items);$('#gdPaste').value='';};
 $('#gdWrap').addEventListener('change',e=>{
   const t=e.target,r=gdRowOf(t);
-  if(t.id==='gdAll'){gd.rows.forEach(x=>x.sel=t.checked);renderGold();return;}
+  if(t.id==='gdAll'){gd.rows.forEach(x=>{if(!window._gdVis||window._gdVis.has(x.id))x.sel=t.checked;});renderGold();return;}
   if(!r)return;
   if(t.classList.contains('gdSel')){r.sel=t.checked;return;}
   if(t.classList.contains('gdPrice')){const v=num(t.value);r.price=v>0?r2(v):null;}
@@ -2275,7 +2275,7 @@ $('#gdWrap').addEventListener('change',e=>{
   mkCache=null;renderGold();
 });
 $('#gdWrap').addEventListener('click',e=>{const b=e.target.closest('.gdDel');if(!b)return;const r=gdRowOf(b);if(!r)return;gd.rows=gd.rows.filter(x=>x!==r);mkCache=null;renderGold();});
-$('#gdDelSel').onclick=()=>{const n=gd.rows.filter(r=>r.sel).length;if(!n)return toast('علّم على أصناف الأول',true);gd.rows=gd.rows.filter(r=>!r.sel);mkCache=null;renderGold();toast(`اتحذف ${n}`);};
+$('#gdDelSel').onclick=()=>{const vis=window._gdVis,isV=r=>!vis||vis.has(r.id);const n=gd.rows.filter(r=>r.sel&&isV(r)).length;if(!n)return toast('علّم على أصناف الأول',true);gd.rows=gd.rows.filter(r=>!(r.sel&&isV(r)));mkCache=null;renderGold();toast(`اتحذف ${n}`);};
 $('#gdClear').onclick=async()=>{if(!gd.rows.length)return;if(await ask('مسح قايمة الجولد','هتتمسح كل الأصناف من قايمة الجولد. متأكد؟','امسح')){gd.rows=[];mkCache=null;renderGold();}};
 $('#gdFillP3').onclick=()=>{const rs=gdSelRows();let n=0;for(const r of rs){const p=D('pl')?.get(r.sku)?.p3;if(p>0){r.price=r2(p);n++;}}mkCache=null;gd.rows.forEach(r=>r.sel=false);renderGold();toast(`اتملا سعر pl3 لـ ${n} صنف`);};
 $('#gdFillCur').onclick=()=>{const rs=gdSelRows();let n=0;for(const r of rs){const x=ctx({...r,price:null});if(x.offerLive&&x.offer.value>0){r.price=r2(x.offer.value);n++;}}mkCache=null;gd.rows.forEach(r=>r.sel=false);renderGold();toast(n?`اتملا سعر العرض الحالي لـ ${n} صنف`:'مفيش أصناف عليها عرض جولد شغال',!n);};
@@ -2343,7 +2343,7 @@ $('#gdSuggBox').addEventListener('click',e=>{
 });
 document.addEventListener('click',e=>{if(e.target.isConnected&&!e.target.closest('#gdSugg')){const b=$('#gdSuggBox');if(b)b.hidden=true;}});
 $('#gdFilter').oninput=debounce(renderGold,150);
-$('#gdClearTF').onclick=()=>{TF.gold={};renderGold();};
+$('#gdClearTF').onclick=()=>{TF.gold={};$('#gdFilter').value='';renderGold();};
 
 /* ---- إضافة جماعية ---- */
 const gdSel={cat:new Set(),sub:new Set(),brand:new Set(),cls:new Set()};
