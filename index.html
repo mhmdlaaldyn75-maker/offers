@@ -454,7 +454,7 @@ body:not(.adm) .chip[data-go]{cursor:default}
       <button class="btn primary" id="gdExp" type="button">⬇ تصدير sheet 1 جولد (جاهز للرفع)</button>
     </div>
   </div>
-  <div class="card tcard" style="margin-top:14px"><div class="row" style="padding:8px 12px"><input type="text" id="gdFilter" placeholder="فلتر القايمة: اسم / كود / باركود" style="min-width:240px"><span class="muted small" id="gdCount"></span></div><div class="tablewrap" id="gdWrap"></div></div>
+  <div class="card tcard" style="margin-top:14px"><div class="row" style="padding:8px 12px"><input type="text" id="gdFilter" placeholder="فلتر القايمة: اسم / كود / باركود" style="min-width:240px"><button class="btn sm ghost" id="gdClearTF" type="button">مسح فلاتر الأعمدة</button><span class="muted small" id="gdCount"></span></div><div class="tablewrap" id="gdWrap"></div></div>
 </section>
 
 <section id="view-perf" class="view">
@@ -1669,7 +1669,7 @@ $('#kvPasteGo').onclick=()=>{
 };
 $('#kvClear').onclick=async()=>{if(!kv.items.length)return;if(await ask('مسح شيت الأصناف المهمة','هيتمسح كل شيت الأصناف المهمة. متأكد؟','امسح','لأ')){kv.items=[];saveKv();renderKvi();}};
 /* ---------- header filters for KVI + market tables ---------- */
-const TF={kvi:{},mkt:{}};let tfPanel=null,tfBtn=null,tfOpen=null;
+const TF={kvi:{},mkt:{},gold:{}};let tfPanel=null,tfBtn=null,tfOpen=null;
 const KV_SPEC=[null,
  {k:'rank',t:'num',v:o=>o.it.rank},{k:'name',t:'text',v:o=>o.it.sku+' '+(o.x.name||o.it.name||'')},{k:'sug',t:'num',v:o=>o.sug},
  {k:'st',t:'set',v:o=>KV_ST[o.st][1]},{k:'cur',t:'num',v:o=>o.cur},{k:'src',t:'set',v:o=>o.src},{k:'pl1',t:'num',v:o=>o.x.p1},
@@ -1683,7 +1683,14 @@ const MK_SPEC=[null,
  {k:'sug',t:'num',v:o=>o.sug},{k:'chg',t:'num',v:o=>o.chg},{k:'mSug',t:'num',pct:1,v:o=>o.mSug},{k:'note',t:'set',v:o=>o.note||null},
  {k:'maxab',t:'num',v:o=>o.x.maxab},{k:'ben',t:'num',v:o=>o.x.ben},{k:'sanad',t:'num',v:o=>o.x.sanad},{k:'cart',t:'num',v:o=>o.x.cart?.price??null},
  {k:'stk',t:'num',v:o=>o.x.stTot}];
-const TFS={kvi:KV_SPEC,mkt:MK_SPEC};
+const GD_SPEC=[null,null,
+ {k:'name',t:'text',v:o=>o.r.sku+' '+(o.x.name||'')},{k:'cat',t:'set',v:o=>o.x.C?.cat||null},{k:'brand',t:'set',v:o=>o.x.C?.brand||null},
+ {k:'buy',t:'num',v:o=>o.x.buy},{k:'p3',t:'num',v:o=>o.x.p3},{k:'price',t:'num',v:o=>o.x.price},{k:'m',t:'num',pct:1,v:o=>o.x.m},
+ {k:'minC',t:'num',v:o=>o.x.minComp},{k:'maxC',t:'num',v:o=>o.x.maxComp},{k:'mk',t:'set',v:o=>MK_LABEL[o.x.mk.k]==='—'?'بدون سعر':MK_LABEL[o.x.mk.k]},
+ {k:'act',t:'set',v:o=>o.x.act?o.x.act.text.replace(/ [\d.,]+/g,''):'اكتب سعر الجولد'},{k:'fl',t:'set',v:o=>o.x.flags.length?o.x.flags.map(f=>f[1]):null},
+ {k:'minQ',t:'num',v:o=>o.r.minQty},{k:'maxQ',t:'num',v:o=>o.r.maxQty},{k:'stk',t:'num',v:o=>o.x.stTot},
+ {k:'cur',t:'num',v:o=>o.x.offer?.value??null},{k:'end',t:'set',v:o=>o.x.offer?fmtDate(o.x.offerEnd):null}];
+const TFS={kvi:KV_SPEC,mkt:MK_SPEC,gold:GD_SPEC};
 function tfKeys(c,o){
   const v=c.v(o);
   if(Array.isArray(v))return v.length?v:[EMPTY];
@@ -1706,8 +1713,8 @@ function tfInject(name,html){
   let i=0;const spec=TFS[name];
   return html.replace(/<th>([^<]*)<\/th>/g,(m,l)=>{const c=spec[i++];if(!c)return m;const on=tfLabel(name,c.k)!=='الكل ▾';return `<th>${l}<button type="button" class="cfb ${on?'on':''}" data-tfb="${name}:${c.k}">${esc(tfLabel(name,c.k))}</button></th>`;});
 }
-function tfSrc(name){return name==='kvi'?(window._kvR?.rows||[]):name==='perf'?(window._pfAll||[]):(window._mkAll||[]);}
-function tfRerender(name){const k=tfOpen;name==='kvi'?renderKvi():name==='perf'?renderPerf():renderMarket();if(k){tfBtn=document.querySelector(`[data-tfb="${k}"]`);placeTf();}}
+function tfSrc(name){return name==='kvi'?(window._kvR?.rows||[]):name==='perf'?(window._pfAll||[]):name==='gold'?(window._gdAll||[]):(window._mkAll||[]);}
+function tfRerender(name){const k=tfOpen;name==='kvi'?renderKvi():name==='perf'?renderPerf():name==='gold'?renderGold():renderMarket();if(k){tfBtn=document.querySelector(`[data-tfb="${k}"]`);placeTf();}}
 function closeTf(){if(tfPanel){tfPanel.remove();tfPanel=null;tfOpen=null;tfBtn=null;}}
 function placeTf(){
   if(!tfPanel||!tfBtn||!tfBtn.isConnected){closeTf();return;}
@@ -1747,9 +1754,9 @@ document.addEventListener('click',e=>{
   if(!e.composedPath().includes(tfPanel)){closeTf();return;}
   const [n,k]=tfPanel.dataset.tf.split(':');
   const it=e.target.closest('[data-tfexpr]');
-  if(it){TF[n][k]={expr:it.dataset.tfexpr};closeTf();(n==='kvi'?renderKvi:renderMarket)();return;}
-  if(e.target.closest('[data-tfapply]')){TF[n][k]={expr:$('.cfcustom input',tfPanel).value.trim()};closeTf();(n==='kvi'?renderKvi:renderMarket)();return;}
-  if(e.target.closest('[data-tfclear]')){delete TF[n][k];closeTf();(n==='kvi'?renderKvi:renderMarket)();return;}
+  if(it){TF[n][k]={expr:it.dataset.tfexpr};closeTf();tfRerender(n);return;}
+  if(e.target.closest('[data-tfapply]')){TF[n][k]={expr:$('.cfcustom input',tfPanel).value.trim()};closeTf();tfRerender(n);return;}
+  if(e.target.closest('[data-tfclear]')){delete TF[n][k];closeTf();tfRerender(n);return;}
   if(e.target.closest('[data-tfall]')){cfBulkSel(tfPanel,true);return;}
   if(e.target.closest('[data-tfnone]')){cfBulkSel(tfPanel,false);return;}
   if(e.target.closest('[data-tfdone]'))closeTf();
@@ -2247,11 +2254,12 @@ function renderGold(){
   if(!gd.rows.length){w.innerHTML='<div class="empty"><h3>قايمة الجولد فاضية</h3><p class="muted small">الصق أكواد الأصناف من فوق. السعر المرجعي لكل صنف هو pl3 من تقرير PL.</p></div>';return;}
   const P=v=>v==null?'—':pct(v);
   const fq=norm($('#gdFilter').value||''),ft=fq.split(' ').filter(Boolean);
-  const rows=gd.rows.map((r,i)=>({r,x:ctx(r),i})).filter(o=>!ft.length||ft.every(t=>norm(o.r.sku+' '+o.x.name+' '+(o.x.C?.brand||'')+' '+(o.x.C?.cat||'')+' '+((o.x.C?.bcs&&[...o.x.C.bcs].join(' '))||'')).includes(t)));
-  $('#gdCount').textContent=ft.length?`معروض ${rows.length} من ${gd.rows.length}`:`${gd.rows.length} صنف`;
-  w.innerHTML=`<table class="grid"><thead><tr><th><input type="checkbox" id="gdAll" title="تحديد الكل"></th><th>#</th><th></th><th>SKU Code / الاسم</th><th>Category Name</th><th>Brand Name</th><th>Case Buying Price After Back Margin</th><th>pl3 (مرجع)</th><th>سعر عرض الجولد</th><th title="(سعر الجولد − Case Buying Price After Back Margin) ÷ سعر الجولد">Margin الجولد % (من تكلفة الشراء)</th><th>سعر أرخص منافس</th><th>سعر أعلى منافس</th><th>مقارنة السوق</th><th>الإجراء قبل العرض</th><th>الحالة</th><th>Min</th><th>Max</th><th>مجموع الاستوك</th><th>عرض الجولد الحالي</th><th>انتهاء العرض</th></tr></thead><tbody>${rows.map(({r,x,i})=>{
+  const all=gd.rows.map((r,i)=>({r,x:ctx(r),i}));window._gdAll=all;
+  const rows=all.filter(o=>(!ft.length||ft.every(t=>norm(o.r.sku+' '+o.x.name+' '+(o.x.C?.brand||'')+' '+(o.x.C?.cat||'')+' '+((o.x.C?.bcs&&[...o.x.C.bcs].join(' '))||'')).includes(t)))&&tfPass('gold',o));
+  const fa=ft.length||tfActive('gold');$('#gdCount').textContent=fa?`معروض ${rows.length} من ${gd.rows.length}`:`${gd.rows.length} صنف`;
+  w.innerHTML=tfInject('gold',`<table class="grid"><thead><tr><th><input type="checkbox" id="gdAll" title="تحديد الكل"></th><th>#</th><th></th><th>SKU Code / الاسم</th><th>Category Name</th><th>Brand Name</th><th>Case Buying Price After Back Margin</th><th>pl3 (مرجع)</th><th>سعر عرض الجولد</th><th>Margin الجولد % (من تكلفة الشراء)</th><th>سعر أرخص منافس</th><th>سعر أعلى منافس</th><th>مقارنة السوق</th><th>الإجراء قبل العرض</th><th>الحالة</th><th>Min</th><th>Max</th><th>مجموع الاستوك</th><th>عرض الجولد الحالي</th><th>انتهاء العرض</th></tr></thead><tbody>${rows.map(({r,x,i})=>{
     const a=x.act,fl=x.flags.slice(0,2).map(f=>`<span class="badge ${f[0]}">${esc(f[1])}</span>`).join('');
-    return `<tr data-id="${r.id}"><td><input type="checkbox" class="gdSel" ${r.sel?'checked':''}></td><td class="num idx">${i+1}</td><td><button class="btn sm ghost gdDel" type="button" title="حذف">✕</button></td><td><div class="mono sk">${esc(r.sku)}</div><div class="nm2 ${x.found?'':'c-mute'}">${esc(x.name)||'—'}</div></td><td>${esc(x.C?.cat)||'—'}</td><td>${esc(x.C?.brand)||'—'}</td><td class="num">${fmt(x.buy)}</td><td class="num">${fmt(x.p3)}</td><td><input type="number" step="any" class="gdPrice ltr" value="${r.price??''}" style="width:96px"></td><td><input type="number" step="0.01" class="gdMargin ltr" value="${x.m!=null?(x.m*100).toFixed(2):''}" style="width:78px"> %</td><td class="num">${fmt(x.minComp)}</td><td class="num">${fmt(x.maxComp)}</td><td class="${x.mk.k==='better'?'c-ok':x.mk.k==='worse'?'c-err':x.mk.k==='same'?'c-info':'c-mute'}" title="${x.mk.min?`سعرك (${x.mk.src}) ${fmt(x.mk.my)} · أقل منافس ${fmt(x.mk.min)} (${esc(x.mk.who)})`:''}">${MK_LABEL[x.mk.k]}</td><td class="actcell ${a?a.cls:'c-mute'}" ${a?`title="${esc(a.tip)}"`:''}>${a?esc(a.text):'اكتب سعر الجولد'}</td><td>${fl}</td><td><input type="number" min="1" class="gdMinQ ltr" value="${r.minQty??''}" style="width:64px"></td><td><input type="number" min="1" class="gdMaxQ ltr" value="${r.maxQty??''}" style="width:64px"></td><td class="num">${fmt(x.stTot)}</td><td class="num ${x.offerLive?'c-warn':''}">${x.offer?fmt(x.offer.value):'—'}</td><td class="num">${x.offer?fmtDate(x.offerEnd):'—'}</td></tr>`;}).join('')}</tbody></table>`;
+    return `<tr data-id="${r.id}"><td><input type="checkbox" class="gdSel" ${r.sel?'checked':''}></td><td class="num idx">${i+1}</td><td><button class="btn sm ghost gdDel" type="button" title="حذف">✕</button></td><td><div class="mono sk">${esc(r.sku)}</div><div class="nm2 ${x.found?'':'c-mute'}">${esc(x.name)||'—'}</div></td><td>${esc(x.C?.cat)||'—'}</td><td>${esc(x.C?.brand)||'—'}</td><td class="num">${fmt(x.buy)}</td><td class="num">${fmt(x.p3)}</td><td><input type="number" step="any" class="gdPrice ltr" value="${r.price??''}" style="width:96px"></td><td><input type="number" step="0.01" class="gdMargin ltr" value="${x.m!=null?(x.m*100).toFixed(2):''}" style="width:78px"> %</td><td class="num">${fmt(x.minComp)}</td><td class="num">${fmt(x.maxComp)}</td><td class="${x.mk.k==='better'?'c-ok':x.mk.k==='worse'?'c-err':x.mk.k==='same'?'c-info':'c-mute'}" title="${x.mk.min?`سعرك (${x.mk.src}) ${fmt(x.mk.my)} · أقل منافس ${fmt(x.mk.min)} (${esc(x.mk.who)})`:''}">${MK_LABEL[x.mk.k]}</td><td class="actcell ${a?a.cls:'c-mute'}" ${a?`title="${esc(a.tip)}"`:''}>${a?esc(a.text):'اكتب سعر الجولد'}</td><td>${fl}</td><td><input type="number" min="1" class="gdMinQ ltr" value="${r.minQty??''}" style="width:64px"></td><td><input type="number" min="1" class="gdMaxQ ltr" value="${r.maxQty??''}" style="width:64px"></td><td class="num">${fmt(x.stTot)}</td><td class="num ${x.offerLive?'c-warn':''}">${x.offer?fmt(x.offer.value):'—'}</td><td class="num">${x.offer?fmtDate(x.offerEnd):'—'}</td></tr>`;}).join('')}</tbody></table>`);
 }
 function gdRowOf(el){const tr=el.closest('tr[data-id]');return tr?gd.rows.find(r=>r.id===+tr.dataset.id):null;}
 $('#gdAdd').onclick=()=>{const items=parsePaste($('#gdPaste').value);if(!items.length)return toast('مفيش أكواد صالحة في المربع',true);gdAdd(items);$('#gdPaste').value='';};
@@ -2335,6 +2343,7 @@ $('#gdSuggBox').addEventListener('click',e=>{
 });
 document.addEventListener('click',e=>{if(e.target.isConnected&&!e.target.closest('#gdSugg')){const b=$('#gdSuggBox');if(b)b.hidden=true;}});
 $('#gdFilter').oninput=debounce(renderGold,150);
+$('#gdClearTF').onclick=()=>{TF.gold={};renderGold();};
 
 /* ---- إضافة جماعية ---- */
 const gdSel={cat:new Set(),sub:new Set(),brand:new Set(),cls:new Set()};
