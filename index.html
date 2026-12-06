@@ -178,6 +178,9 @@ td.actcell{white-space:normal!important;min-width:150px;max-width:230px;font-siz
 .cfpanel{position:fixed;z-index:80;min-width:230px;max-width:340px;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 36px rgba(0,0,0,.25);padding:8px;direction:rtl;font-size:13px;font-weight:400}
 .cfh{font-weight:700;padding:2px 6px 6px;color:var(--ink2);font-size:12px}
 .cfsearch{width:100%;margin-bottom:6px;font-size:12.5px}
+.cfsel{display:flex;gap:6px;padding:4px 0 6px}
+.pk{display:inline-flex;gap:4px;margin-inline-start:8px}.pk button{font-size:11px;padding:1px 8px;border-radius:6px;border:1px solid var(--line);background:var(--surface2);color:var(--ink2);cursor:pointer}
+.pk button:hover{color:var(--ink);border-color:var(--ink3)}
 .cflist{max-height:280px;overflow:auto;display:flex;flex-direction:column}
 .cfopt{display:flex;align-items:center;gap:8px;padding:5px 8px;border-radius:6px;cursor:pointer}
 .cfopt:hover{background:var(--surface2)}
@@ -270,10 +273,10 @@ body:not(.adm) .chip[data-go]{cursor:default}
         <p class="muted small" style="margin:0 0 8px">الصق الأكواد (كل SKU في سطر). لو عاوز تحدد سعر العرض مع الكود، حطه بعد فاصلة أو Tab.</p>
         <details id="rbBulkBox" style="margin-bottom:10px"><summary class="btn sm" style="display:inline-block;cursor:pointer">➕ إضافة جماعية (كاتيجري / سب كاتيجري / براند / Classification / استوك)</summary>
       <div class="gdbulk">
-        <div class="pick"><b>Category Name</b><input type="text" placeholder="بحث…" data-rf="cat"><div class="opts" id="rbOptCat"></div></div>
-        <div class="pick"><b>SubCategory Name</b><input type="text" placeholder="بحث…" data-rf="sub"><div class="opts" id="rbOptSub"></div></div>
-        <div class="pick"><b>Brand Name</b><input type="text" placeholder="بحث…" data-rf="brand"><div class="opts" id="rbOptBrand"></div></div>
-        <div class="pick"><b>Classification</b><input type="text" placeholder="بحث…" data-rf="cls"><div class="opts" id="rbOptCls"></div></div>
+        <div class="pick"><b>Category Name<span class="pk"><button type="button" data-pk="all" data-p="rb" data-k="cat">الكل</button><button type="button" data-pk="none" data-p="rb" data-k="cat">مسح</button></span></b><input type="text" placeholder="بحث…" data-rf="cat"><div class="opts" id="rbOptCat"></div></div>
+        <div class="pick"><b>SubCategory Name<span class="pk"><button type="button" data-pk="all" data-p="rb" data-k="sub">الكل</button><button type="button" data-pk="none" data-p="rb" data-k="sub">مسح</button></span></b><input type="text" placeholder="بحث…" data-rf="sub"><div class="opts" id="rbOptSub"></div></div>
+        <div class="pick"><b>Brand Name<span class="pk"><button type="button" data-pk="all" data-p="rb" data-k="brand">الكل</button><button type="button" data-pk="none" data-p="rb" data-k="brand">مسح</button></span></b><input type="text" placeholder="بحث…" data-rf="brand"><div class="opts" id="rbOptBrand"></div></div>
+        <div class="pick"><b>Classification<span class="pk"><button type="button" data-pk="all" data-p="rb" data-k="cls">الكل</button><button type="button" data-pk="none" data-p="rb" data-k="cls">مسح</button></span></b><input type="text" placeholder="بحث…" data-rf="cls"><div class="opts" id="rbOptCls"></div></div>
         <div class="pick"><b>شروط</b><div class="opts" style="max-height:none">
           <label><input type="checkbox" id="rbOStock" checked> فيها استوك بس</label>
           <label><input type="checkbox" id="rbOActive" checked> Active بس</label>
@@ -421,10 +424,10 @@ body:not(.adm) .chip[data-go]{cursor:default}
     <div id="gdSugg" style="margin-bottom:10px"><input type="text" id="gdSearch" placeholder="🔎 دوّر بالاسم / الكود / الباركود وضيف للجولد…" autocomplete="off" style="width:100%"><div id="gdSuggBox" hidden></div></div>
     <details id="gdBulkBox" style="margin-bottom:10px"><summary class="btn sm" style="display:inline-block;cursor:pointer">➕ إضافة جماعية (كاتيجري / سب كاتيجري / براند / Classification / استوك)</summary>
       <div class="gdbulk">
-        <div class="pick"><b>Category Name</b><input type="text" placeholder="بحث…" data-gf="cat"><div class="opts" id="gdOptCat"></div></div>
-        <div class="pick"><b>SubCategory Name</b><input type="text" placeholder="بحث…" data-gf="sub"><div class="opts" id="gdOptSub"></div></div>
-        <div class="pick"><b>Brand Name</b><input type="text" placeholder="بحث…" data-gf="brand"><div class="opts" id="gdOptBrand"></div></div>
-        <div class="pick"><b>Classification</b><input type="text" placeholder="بحث…" data-gf="cls"><div class="opts" id="gdOptCls"></div></div>
+        <div class="pick"><b>Category Name<span class="pk"><button type="button" data-pk="all" data-p="gd" data-k="cat">الكل</button><button type="button" data-pk="none" data-p="gd" data-k="cat">مسح</button></span></b><input type="text" placeholder="بحث…" data-gf="cat"><div class="opts" id="gdOptCat"></div></div>
+        <div class="pick"><b>SubCategory Name<span class="pk"><button type="button" data-pk="all" data-p="gd" data-k="sub">الكل</button><button type="button" data-pk="none" data-p="gd" data-k="sub">مسح</button></span></b><input type="text" placeholder="بحث…" data-gf="sub"><div class="opts" id="gdOptSub"></div></div>
+        <div class="pick"><b>Brand Name<span class="pk"><button type="button" data-pk="all" data-p="gd" data-k="brand">الكل</button><button type="button" data-pk="none" data-p="gd" data-k="brand">مسح</button></span></b><input type="text" placeholder="بحث…" data-gf="brand"><div class="opts" id="gdOptBrand"></div></div>
+        <div class="pick"><b>Classification<span class="pk"><button type="button" data-pk="all" data-p="gd" data-k="cls">الكل</button><button type="button" data-pk="none" data-p="gd" data-k="cls">مسح</button></span></b><input type="text" placeholder="بحث…" data-gf="cls"><div class="opts" id="gdOptCls"></div></div>
         <div class="pick"><b>شروط</b><div class="opts" style="max-height:none">
           <label><input type="checkbox" id="gdOStock" checked> فيها استوك بس</label>
           <label><input type="checkbox" id="gdOP3" checked> عندها pl3 بس</label>
@@ -1013,6 +1016,11 @@ function placeCf(){
   cfPanel.style.left=Math.max(8,Math.min(r.left,innerWidth-w-8))+'px';cfPanel.style.top=(r.bottom+4+h>innerHeight?Math.max(8,r.top-h-4):r.bottom+4)+'px';
 }
 function closeCf(){if(cfPanel){cfPanel.remove();cfPanel=null;}}
+function cfBulkSel(panel,all){
+  let first=null;
+  $$('.cfopt',panel).forEach(l=>{const i=l.querySelector('input');if(!first)first=i;if(all){if(l.style.display!=='none')i.checked=true;}else i.checked=false;});
+  if(first)first.dispatchEvent(new Event('change',{bubbles:true}));
+}
 function numBuckets(k){
   const vals=state.rows.map(r=>NUMV[k](ctx(r))).filter(v=>v!=null).sort((a,b)=>a-b);
   if(vals.length<4)return [];
@@ -1026,7 +1034,7 @@ function openCf(k,btn){
   if(cfPanel&&cfPanel.dataset.k===k){closeCf();return;}
   closeCf();const c=COLS.find(c=>c.k===k);const xs=state.rows.map(ctx);
   const counts=new Map();xs.forEach(x=>{for(const key of new Set(keysOf(c,x)))counts.set(key,(counts.get(key)||0)+1);});
-  const numeric=!!NUMV[k]&&counts.size>12;
+  const numeric=false;
   const el=document.createElement('div');el.className='cfpanel';el.dataset.k=k;
   if(numeric){
     const bk=numBuckets(k);const cur=state.cf[k]||'';
@@ -1035,8 +1043,8 @@ function openCf(k,btn){
   }else{
     let keys=[...counts.keys()];
     keys.sort((a,b)=>{if(a===EMPTY||a===NOFLAG)return 1;if(b===EMPTY||b===NOFLAG)return -1;const na=parseFloat(a),nb=parseFloat(b);return (!isNaN(na)&&!isNaN(nb))?na-nb:a.localeCompare(b,'ar');});
-    const sel=new Set(state.cfSet[k]||[]);
-    el.innerHTML=`<div class="cfh">${esc(c.l)}</div>${keys.length>8?'<input type="text" class="cfsearch" placeholder="بحث في القيم…">':''}<div class="cflist">${keys.map(key=>`<label class="cfopt" data-v="${esc(key)}"><input type="checkbox" value="${esc(key)}" ${sel.has(key)?'checked':''}><span>${esc(key)}</span><em>${counts.get(key)}</em></label>`).join('')}</div><div class="cffoot"><button class="btn sm" data-clearcf>مسح الفلتر</button><button class="btn sm primary" data-donecf>تم</button></div>`;
+    const sel=new Set(state.cfSet[k]||[]);const shown=keys.length>800?keys.filter((x,i)=>i<800||sel.has(x)):keys;
+    el.innerHTML=`<div class="cfh">${esc(c.l)}</div>${keys.length>8?'<input type="text" class="cfsearch" placeholder="بحث في القيم…">':''}<div class="cfsel"><button class="btn sm" type="button" data-cfall>تحديد الكل</button><button class="btn sm" type="button" data-cfnone>إلغاء الكل</button></div>${keys.length>800?'<div class="small muted" style="padding:2px 6px">اتعرض أول 800 قيمة، استخدم البحث للباقي</div>':''}<div class="cflist">${shown.map(key=>`<label class="cfopt" data-v="${esc(key)}"><input type="checkbox" value="${esc(key)}" ${sel.has(key)?'checked':''}><span>${esc(key)}</span><em>${counts.get(key)}</em></label>`).join('')}</div><div class="cffoot"><button class="btn sm" data-clearcf>مسح الفلتر</button><button class="btn sm primary" data-donecf>تم</button></div>`;
   }
   document.body.append(el);cfPanel=el;
   cfBtn=btn;placeCf();
@@ -1051,12 +1059,14 @@ document.addEventListener('click',e=>{
   const it=e.target.closest('.cfitem');if(it){state.cf[k]=it.dataset.expr;delete state.cfSet[k];closeCf();updateCfButtons();renderBody();return;}
   if(e.target.closest('[data-apply]')){state.cf[k]=$('.cfcustom input',cfPanel).value.trim();closeCf();updateCfButtons();renderBody();return;}
   if(e.target.closest('[data-clearcf]')){delete state.cfSet[k];delete state.cf[k];closeCf();updateCfButtons();renderBody();return;}
+  if(e.target.closest('[data-cfall]')){cfBulkSel(cfPanel,true);return;}
+  if(e.target.closest('[data-cfnone]')){cfBulkSel(cfPanel,false);return;}
   if(e.target.closest('[data-donecf]'))closeCf();
 });
 document.addEventListener('change',e=>{
   if(!cfPanel||!e.composedPath().includes(cfPanel)||e.target.type!=='checkbox')return;
   const k=cfPanel.dataset.k;const vals=$$('.cfopt input:checked',cfPanel).map(i=>i.value);
-  if(vals.length)state.cfSet[k]=vals;else delete state.cfSet[k];delete state.cf[k];
+  if(vals.length&&vals.length<$$('.cfopt input',cfPanel).length)state.cfSet[k]=vals;else delete state.cfSet[k];delete state.cf[k];
   updateCfButtons();cfGo();
 });
 document.addEventListener('input',e=>{
@@ -1714,7 +1724,7 @@ function openTf(name,k,btn){
   const head=`<div class="cfh">${esc(btn.parentElement.firstChild.textContent)}</div>`;
   if(c.t==='text'){
     el.innerHTML=head+`<input type="text" class="cfsearch" placeholder="اكتب جزء من الاسم أو الكود…" value="${esc(cur.text||'')}"><div class="cffoot"><button class="btn sm" data-tfclear>مسح الفلتر</button><button class="btn sm primary" data-tfdone>تم</button></div>`;
-  }else if(c.t==='num'&&counts.size>12){
+  }else if(false){
     const vals=src.map(o=>tfRaw(c,o)).filter(v=>v!=null).sort((a,b)=>a-b);
     const sf=c.pct?'%':'',items=[['الكل',''],[EMPTY,'فاضي'],['غير فاضي','غير فاضي']];
     if(vals.length>=4){const q=i=>vals[Math.min(vals.length-1,Math.floor(vals.length*i/4))],e=[vals[0],q(1),q(2),q(3),vals[vals.length-1]];
@@ -1722,8 +1732,8 @@ function openTf(name,k,btn){
     el.innerHTML=head+items.map(it=>`<button class="cfitem ${(cur.expr||'')===it[1]?'on':''}" data-tfexpr="${esc(it[1])}">${esc(it[0])}</button>`).join('')+`<div class="cfcustom"><input type="text" placeholder="مخصص: >5 أو 1-10" value="${esc(items.some(i=>i[1]===cur.expr)?'':(cur.expr||''))}"><button class="btn sm" data-tfapply>تطبيق</button></div>`;
   }else{
     const keys=[...counts.keys()].sort((a,b)=>{if(a===EMPTY)return 1;if(b===EMPTY)return -1;const na=parseFloat(a),nb=parseFloat(b);return(!isNaN(na)&&!isNaN(nb))?na-nb:a.localeCompare(b,'ar');});
-    const sel=new Set(cur.set||[]);
-    el.innerHTML=head+(keys.length>8?'<input type="text" class="cfsearch tfs" placeholder="بحث في القيم…">':'')+`<div class="cflist">${keys.map(key=>`<label class="cfopt" data-v="${esc(key)}"><input type="checkbox" value="${esc(key)}" ${sel.has(key)?'checked':''}><span>${esc(key)}</span><em>${counts.get(key)}</em></label>`).join('')}</div><div class="cffoot"><button class="btn sm" data-tfclear>مسح الفلتر</button><button class="btn sm primary" data-tfdone>تم</button></div>`;
+    const sel=new Set(cur.set||[]);const shown=keys.length>800?keys.filter((x,i)=>i<800||sel.has(x)):keys;
+    el.innerHTML=head+(keys.length>8?'<input type="text" class="cfsearch tfs" placeholder="بحث في القيم…">':'')+`<div class="cfsel"><button class="btn sm" type="button" data-tfall>تحديد الكل</button><button class="btn sm" type="button" data-tfnone>إلغاء الكل</button></div>${keys.length>800?'<div class="small muted" style="padding:2px 6px">اتعرض أول 800 قيمة، استخدم البحث للباقي</div>':''}<div class="cflist">${shown.map(key=>`<label class="cfopt" data-v="${esc(key)}"><input type="checkbox" value="${esc(key)}" ${sel.has(key)?'checked':''}><span>${esc(key)}</span><em>${counts.get(key)}</em></label>`).join('')}</div><div class="cffoot"><button class="btn sm" data-tfclear>مسح الفلتر</button><button class="btn sm primary" data-tfdone>تم</button></div>`;
   }
   el.dataset.tf=name+':'+k;document.body.append(el);tfPanel=el;tfBtn=btn;tfOpen=name+':'+k;placeTf();
   if(c.t==='text')$('.cfsearch',el).focus();
@@ -1740,12 +1750,14 @@ document.addEventListener('click',e=>{
   if(it){TF[n][k]={expr:it.dataset.tfexpr};closeTf();(n==='kvi'?renderKvi:renderMarket)();return;}
   if(e.target.closest('[data-tfapply]')){TF[n][k]={expr:$('.cfcustom input',tfPanel).value.trim()};closeTf();(n==='kvi'?renderKvi:renderMarket)();return;}
   if(e.target.closest('[data-tfclear]')){delete TF[n][k];closeTf();(n==='kvi'?renderKvi:renderMarket)();return;}
+  if(e.target.closest('[data-tfall]')){cfBulkSel(tfPanel,true);return;}
+  if(e.target.closest('[data-tfnone]')){cfBulkSel(tfPanel,false);return;}
   if(e.target.closest('[data-tfdone]'))closeTf();
 });
 document.addEventListener('change',e=>{
   if(!tfPanel||!e.composedPath().includes(tfPanel)||e.target.type!=='checkbox')return;
   const [n,k]=tfPanel.dataset.tf.split(':');const vals=$$('.cfopt input:checked',tfPanel).map(i=>i.value);
-  if(vals.length)TF[n][k]={set:vals};else delete TF[n][k];
+  if(vals.length&&vals.length<$$('.cfopt input',tfPanel).length)TF[n][k]={set:vals};else delete TF[n][k];
   tfRerender(n);
 });
 document.addEventListener('input',e=>{
@@ -2364,10 +2376,18 @@ $('#gdBulkAdd').onclick=async()=>{
   const l=gdBulkList();if(!l.length)return toast('مفيش أصناف جديدة بالشروط دي',true);
   if(l.length>1500&&!(await ask('إضافة كبيرة',`هتضاف ${l.length} صنف. متأكد؟`,'أضف')))return;
   const fill=$('#gdOFill').checked;
-  gdAdd(l.map(sku=>({sku,price:fill?D('pl')?.get(sku)?.p3:null})));gdBulkDraw();
+  gdAdd(l.map(sku=>({sku,price:fill?D('pl')?.get(sku)?.p3:null})));$('#gdBulkBox').open=false;gdBulkDraw();
 };
 
 
+
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-pk]');if(!b)return;
+  const p=b.dataset.p,k=b.dataset.k,SEL=p==='gd'?gdSel:rbSel,K=k[0].toUpperCase()+k.slice(1);
+  if(b.dataset.pk==='none')SEL[k].clear();
+  else $$('#'+p+'Opt'+K+' input[type=checkbox]').forEach(i=>SEL[k].add(i.value));
+  (p==='gd'?gdBulkDraw:rbBulkDraw)();
+});
 /* ---- إضافة جماعية في العروض العادية ---- */
 const rbSel={cat:new Set(),sub:new Set(),brand:new Set(),cls:new Set()};
 function rbPool(except){
@@ -2408,7 +2428,7 @@ $('#rbBulkAdd').onclick=async()=>{
   const l=rbBulkList();if(!l.length)return toast('مفيش أصناف جديدة بالشروط دي',true);
   if(l.length>1500&&!(await ask('إضافة كبيرة',`هتضاف ${l.length} صنف. متأكد؟`,'أضف')))return;
   const fill=$('#rbOFill').checked;
-  addSkus(l.map(sku=>({sku,price:fill?D('pl')?.get(sku)?.p1:null})));rbBulkDraw();
+  addSkus(l.map(sku=>({sku,price:fill?D('pl')?.get(sku)?.p1:null})));$('#rbBulkBox').open=false;rbBulkDraw();
 };
 
 /* ============================================================
