@@ -178,6 +178,7 @@ td.actcell{white-space:normal!important;min-width:150px;max-width:230px;font-siz
 .cfpanel{position:fixed;z-index:80;min-width:230px;max-width:340px;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 36px rgba(0,0,0,.25);padding:8px;direction:rtl;font-size:13px;font-weight:400}
 .cfh{font-weight:700;padding:2px 6px 6px;color:var(--ink2);font-size:12px}
 .cfsearch{width:100%;margin-bottom:6px;font-size:12.5px}
+.compbox{display:inline-flex;gap:8px;align-items:center;flex-wrap:wrap}.compbox .chk2{display:inline-flex;gap:4px;align-items:center;cursor:pointer;white-space:nowrap}
 .cfsel{display:flex;gap:6px;padding:4px 0 6px}
 .pk{display:inline-flex;gap:4px;margin-inline-start:8px}.pk button{font-size:11px;padding:1px 8px;border-radius:6px;border:1px solid var(--line);background:var(--surface2);color:var(--ink2);cursor:pointer}
 .pk button:hover{color:var(--ink);border-color:var(--ink3)}
@@ -327,6 +328,8 @@ body:not(.adm) .chip[data-go]{cursor:default}
       <span class="sep"></span>
       <button class="btn" id="btnCurOffer" title="يملا خانة promo price بسعر العرض الشغال حاليًا على الصنف">↧ املا بسعر العرض الحالي: <span class="scopeLbl">الكل</span></button>
       <span class="sep"></span>
+      <span class="compbox" title="المنافسين اللي بيتقارن سعرك بيهم (أرخص/أعلى منافس ومقارنة السوق)"><b class="small">قارن مع:</b> <label class="chk2"><input type="checkbox" data-mkc="maxab"> Maxab</label> <label class="chk2"><input type="checkbox" data-mkc="ben"> Ben Soliman</label> <label class="chk2"><input type="checkbox" data-mkc="sanad"> Sanad</label> <label class="chk2"><input type="checkbox" data-mkc="cart"> Cartona</label></span>
+      <span class="sep"></span>
       <input type="text" id="filter" placeholder="بحث بالاسم/الكود" style="width:150px">
       <span class="fcount" id="rowCount"></span><button class="btn sm ghost" id="btnClearCF" hidden>مسح كل الفلاتر</button>
       <div class="spacer"></div>
@@ -442,7 +445,7 @@ body:not(.adm) .chip[data-go]{cursor:default}
       <label>Min <input type="number" id="gdMin" min="1" value="1" style="width:70px"></label>
       <label>Max <input type="number" id="gdMax" min="1" value="10" style="width:70px"></label>
       <button class="btn" id="gdFillP3" type="button">املا سعر الجولد (pl3)</button>
-      <span class="sep"></span><select id="gdCmpMode" aria-label="املا بسعر المنافس"><option value="min">املا بسعر أرخص منافس</option><option value="max">املا بسعر أعلى منافس</option></select><label>أرخص بـ <input type="number" id="gdCmpPct" step="0.1" min="0" value="0" style="width:64px"> %</label><label>و <input type="number" id="gdCmpEgp" step="0.01" min="0" value="0" style="width:64px"> ج</label><button class="btn" id="gdCmpGo" type="button">طبّق</button><span class="sep"></span>
+      <span class="sep"></span><select id="gdCmpMode" aria-label="املا بسعر المنافس"><option value="min">املا بسعر أرخص منافس</option><option value="max">املا بسعر أعلى منافس</option></select><label>أرخص بـ <input type="number" id="gdCmpPct" step="0.1" min="0" value="0" style="width:64px"> %</label><label>و <input type="number" id="gdCmpEgp" step="0.01" min="0" value="0" style="width:64px"> ج</label><button class="btn" id="gdCmpGo" type="button">طبّق</button><span class="compbox" title="المنافسين اللي بيتقارن سعرك بيهم (أرخص/أعلى منافس ومقارنة السوق)"><b class="small">قارن مع:</b> <label class="chk2"><input type="checkbox" data-mkc="maxab"> Maxab</label> <label class="chk2"><input type="checkbox" data-mkc="ben"> Ben Soliman</label> <label class="chk2"><input type="checkbox" data-mkc="sanad"> Sanad</label> <label class="chk2"><input type="checkbox" data-mkc="cart"> Cartona</label></span><span class="sep"></span>
       <button class="btn" id="gdFillCur" type="button">املا سعر عرض الجولد الحالي</button>
     </div>
     <div class="row" style="margin-top:8px">
@@ -795,7 +798,7 @@ function ctx(r){
   const ct=cartonaFor(C);x.cart=ct;
   const cands=[['promo price',x.price],['Maxab',x.maxab],['Ben Soliman',x.ben],['Sanad',x.sanad],[x.seg==='gold'?'pl3':'pl1',x.base]].filter(a=>a[1]>0);
   if(cands.length){const mn=Math.min(...cands.map(a=>a[1]));x.cmp=cands.find(a=>a[1]===mn)[0];}else x.cmp='';
-  const comps=[x.maxab,x.ben,x.sanad].filter(v=>v>0);x.minComp=comps.length?Math.min(...comps):null;x.maxComp=comps.length?Math.max(...comps):null;
+  const comps=[mk.comps.maxab&&x.maxab,mk.comps.ben&&x.ben,mk.comps.sanad&&x.sanad,mk.comps.cart&&x.cart?.price].filter(v=>v>0);x.minComp=comps.length?Math.min(...comps):null;x.maxComp=comps.length?Math.max(...comps):null;
   x.vsComp=(x.price&&x.minComp)?x.price/x.minComp-1:null;
   x.mk=mkEval(x);
   x.stC=C?.stock??null;x.stG=G?.stock??null;
@@ -1118,7 +1121,7 @@ function refreshRow(tr,r,skip){
   return x;
 }
 let lastSelAnchor=null;
-function renderTable(){
+function renderTable(){$$('[data-mkc]').forEach(c=>c.checked=!!mk.comps[c.dataset.mkc]);
   const wrap=$('#tableWrap');
   if(!state.rows.length){
     wrap.innerHTML=`<div class="empty"><h3>القائمة فاضية</h3><ol><li>حمّل التقارير من تبويب «مصادر الداتا» (أو ارفع ملف Offer Template كله مرة واحدة).</li><li>ضيف الـ SKU Codes من فوق.</li><li>حدد سعر العرض أو المارجين لكل منتج (أو طبّق إجراء جماعي).</li><li>صدّر ملف <b>sheet 1</b> وارفعه على البورتال.</li></ol></div>`;
@@ -1531,7 +1534,8 @@ document.addEventListener('change',e=>{
   else if(e.target.id==='mkTol'){mk.tol=Math.max(0,num(e.target.value)??0);}
   else if(e.target.dataset?.mkc){mk.comps[e.target.dataset.mkc]=e.target.checked;}
   else return;
-  idb.set('mk3',{basis:mk.basis,comps:mk.comps,tol:mk.tol,scope:mk.scope,noStock:mk.noStock,strat:mk.strat,gap:mk.gap,floor:mk.floor});mk.page=0;renderMarket();
+  idb.set('mk3',{basis:mk.basis,comps:mk.comps,tol:mk.tol,scope:mk.scope,noStock:mk.noStock,strat:mk.strat,gap:mk.gap,floor:mk.floor});mk.page=0;$$('[data-mkc]').forEach(c=>c.checked=!!mk.comps[c.dataset.mkc]);
+  if(e.target.dataset?.mkc&&!e.target.closest('#view-market')){mkCache=null;const v=document.querySelector('.view.on')?.id;if(v==='view-gold')renderGold();else renderTable();}else renderMarket();
 });
 /* ---------------- الأصناف المهمة ---------------- */
 function compListOf(x){
@@ -2249,7 +2253,7 @@ function gdAdd(items){
   toast(`اتضاف ${added}`+(dup?` · مكرر ${dup}`:'')+(bad.length?` · مش كود صالح ${bad.length}`:''),!added&&!dup);
 }
 const gdSelRows=()=>{const s=gd.rows.filter(r=>r.sel);return s.length?s:gd.rows;};
-function renderGold(){
+function renderGold(){$$('[data-mkc]').forEach(c=>c.checked=!!mk.comps[c.dataset.mkc]);
   const w=$('#gdWrap');if(!w)return;
   if(!gd.rows.length){w.innerHTML='<div class="empty"><h3>قايمة الجولد فاضية</h3><p class="muted small">الصق أكواد الأصناف من فوق. السعر المرجعي لكل صنف هو pl3 من تقرير PL.</p></div>';return;}
   const P=v=>v==null?'—':pct(v);
